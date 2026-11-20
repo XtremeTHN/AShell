@@ -1,5 +1,5 @@
 use super::Widgets;
-use amane::{Rectangle, Row, Size, Widget};
+use amane::{Column, Rectangle, Row, Size, Widget};
 
 const OUTTER_RADIUS: f32 = 16.0;
 const INNER_RADIUS: f32 = 4.0;
@@ -30,7 +30,16 @@ pub fn wrap(child: impl Widget + 'static, height: impl Into<amane::Size>) -> Rec
         .child(child)
 }
 
-pub fn row(children: Vec<Rectangle>, padding: f32) -> Row {
+enum Position {
+    Start,
+    End,
+}
+
+fn layout(
+    children: Vec<Rectangle>,
+    padding: f32,
+    modify: impl Fn(Rectangle, Position) -> Rectangle,
+) -> Widgets {
     let mut items: Widgets = vec![];
 
     let end = children.len().saturating_sub(1);
@@ -41,23 +50,49 @@ pub fn row(children: Vec<Rectangle>, padding: f32) -> Row {
         if counter == 0 && counter == end {
             widget = widget.radius(OUTTER_RADIUS);
         } else if counter == 0 {
-            widget = widget
-                .radius_top_left(OUTTER_RADIUS)
-                .radius_bottom_left(OUTTER_RADIUS)
-                .radius_bottom_right(INNER_RADIUS)
-                .radius_top_right(INNER_RADIUS);
+            widget = modify(widget, Position::Start);
         } else if counter == end {
-            widget = widget
-                .radius_top_right(OUTTER_RADIUS)
-                .radius_bottom_right(OUTTER_RADIUS)
-                .radius_top_left(INNER_RADIUS)
-                .radius_bottom_left(INNER_RADIUS);
+            widget = modify(widget, Position::End);
         } else {
             widget = widget.radius(INNER_RADIUS);
         }
 
         items.push(item(widget));
     }
+
+    items
+}
+
+pub fn column(children: Vec<Rectangle>, padding: f32) -> Column {
+    let items = layout(children, padding, |rect, position| match position {
+        Position::Start => rect
+            .radius_top_left(OUTTER_RADIUS)
+            .radius_top_right(OUTTER_RADIUS)
+            .radius_bottom_left(INNER_RADIUS)
+            .radius_bottom_right(INNER_RADIUS),
+        Position::End => rect
+            .radius_top_left(INNER_RADIUS)
+            .radius_top_right(INNER_RADIUS)
+            .radius_bottom_left(OUTTER_RADIUS)
+            .radius_bottom_right(OUTTER_RADIUS),
+    });
+
+    Column::new(items).gap(2.0)
+}
+
+pub fn row(children: Vec<Rectangle>, padding: f32) -> Row {
+    let items = layout(children, padding, |rect, position| match position {
+        Position::Start => rect
+            .radius_top_left(OUTTER_RADIUS)
+            .radius_bottom_left(OUTTER_RADIUS)
+            .radius_bottom_right(INNER_RADIUS)
+            .radius_top_right(INNER_RADIUS),
+        Position::End => rect
+            .radius_top_right(OUTTER_RADIUS)
+            .radius_bottom_right(OUTTER_RADIUS)
+            .radius_top_left(INNER_RADIUS)
+            .radius_bottom_left(INNER_RADIUS),
+    });
 
     Row::new(items).gap(2.0)
 }
