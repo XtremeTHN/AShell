@@ -1,6 +1,5 @@
 use amane::{App, LayerWindow, Service};
 
-use crate::components::navigation::top::navigator_topbar;
 use crate::services::temps::Temperature;
 use crate::services::{backlight, clock};
 
@@ -24,9 +23,12 @@ fn main() {
         .window(components::bar::view)
         .window(components::quicksettings::view)
         .window(components::popup::view)
+        .window(components::premeditated::view)
         .window_per_monitor(components::screenshot::view)
+        .ipc("bar", components::bar::toggle)
         .ipc("quicksettings", components::quicksettings::toggle)
         .ipc("screenshot", components::screenshot::toggle)
+        .ipc("premed", components::premeditated::toggle)
         .font("Roboto")
         .animation_fps_limit(90)
         .run();

@@ -18,6 +18,25 @@ mod workspaces;
 
 use bar_container::bar_container;
 
+struct State {
+    visible: bool,
+}
+
+impl Service for State {
+    fn new() -> Self {
+        Self { visible: true }
+    }
+
+    fn listen() {}
+}
+
+pub fn toggle(_: &[String]) -> String {
+    let mut s = State::write();
+    s.visible = !s.visible;
+
+    String::new()
+}
+
 fn left() -> Row {
     row(
         vec![workspaces::workspaces(), active_window::active_window()],
@@ -81,11 +100,15 @@ fn content() -> Rectangle {
 }
 
 pub fn view() -> LayerWindow {
-    LayerWindow::new()
+    let visible = State::read().visible;
+
+    let mut w = LayerWindow::new()
         .width(Full)
         .height(45.0)
         .anchor_vertical(Vertical::Top)
         .layer(Layer::Top)
-        .space(amane::Zone::Reserve)
-        .child(content())
+        .visible(visible)
+        .child(content());
+
+    w
 }

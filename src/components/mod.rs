@@ -7,6 +7,7 @@ pub mod label;
 pub mod mrow;
 pub mod navigation;
 pub mod popup;
+pub mod premeditated;
 pub mod progress;
 pub mod quicksettings;
 pub mod screenshot;
