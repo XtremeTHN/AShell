@@ -24,6 +24,7 @@ fn main() {
         .window(components::quicksettings::view)
         .window(components::popup::view)
         .window(components::premeditated::view)
+        .window(components::premeditated::background::view)
         .window_per_monitor(components::screenshot::view)
         .ipc("bar", components::bar::toggle)
         .ipc("quicksettings", components::quicksettings::toggle)

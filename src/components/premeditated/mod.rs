@@ -1,17 +1,25 @@
+pub mod background;
+
 use crate::services::{colors::ColorsService, compositor::CompositorService};
+
 use amane::{
-    Align, Horizontal, Layer, LayerWindow, Palette, Rectangle, Service, Size, Vertical, Widget,
+    Align, Color, Horizontal, Layer, LayerWindow, Palette, Rectangle, Service, Size, Vertical,
+    Widget,
 };
 
 use super::label::label;
 
 struct State {
     visible: bool,
+    flick: bool,
 }
 
 impl Service for State {
     fn new() -> Self {
-        Self { visible: false }
+        Self {
+            visible: false,
+            flick: false,
+        }
     }
 
     fn listen() {}
@@ -23,14 +31,26 @@ pub fn change_color(path: Option<&String>) {
     }
 }
 
-pub fn toggle(args: &[String]) -> String {
-    if args.first().map(|s| s.as_str()) == Some("change") {
-        change_color(args.get(1));
-        return String::new();
-    }
+pub fn flick(visible: bool) {
+    println!("{}", visible);
+    State::write().flick = visible;
+}
 
-    let mut s = State::write();
-    s.visible = !s.visible;
+pub fn toggle(args: &[String]) -> String {
+    match args.first().map(|s| s.as_str()) {
+        Some("change") => {
+            change_color(args.get(1));
+        }
+        Some("flick") => {
+            flick(args.get(1).map(|f| f.parse().unwrap()).unwrap());
+        }
+        Some("toggle") => {
+            let mut s = State::write();
+            s.visible = !s.visible;
+        }
+        Some(&_) => {}
+        None => {}
+    };
 
     String::new()
 }
