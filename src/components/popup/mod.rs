@@ -107,6 +107,7 @@ pub fn popup() -> (Rectangle, InputArea) {
 }
 
 pub fn view() -> LayerWindow {
+    crate::services::log::log_frame("popup");
     let (pop, region) = popup();
     let shown = {
         let s = state::PopupState::read();

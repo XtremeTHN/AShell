@@ -42,21 +42,7 @@ fn clock() -> Rectangle {
 
 fn right() -> Row {
     let btt = to_button("clock", clock(), None);
-    row(
-        vec![
-            temperatures().on_click(|_| {
-                PopupState::toggle(
-                    "quick",
-                    vec![PopupMenuItem::new("quick").icon_name("home").label("Home")],
-                    1000.0,
-                    600.0,
-                );
-            }),
-            date(),
-            btt,
-        ],
-        ROW_PADDING,
-    )
+    row(vec![temperatures(), date(), btt], ROW_PADDING)
 }
 
 fn content() -> Rectangle {
@@ -81,6 +67,7 @@ fn content() -> Rectangle {
 }
 
 pub fn view() -> LayerWindow {
+    crate::services::log::log_frame("bar");
     LayerWindow::new()
         .width(Full)
         .height(45.0)

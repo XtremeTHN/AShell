@@ -176,6 +176,8 @@ fn content(mon_width: f32, mon_height: f32) -> Stack {
 }
 
 pub fn view(mon: &Monitor) -> LayerWindow {
+    crate::services::log::log_frame("screenshot");
+
     let (visible, opacity) = {
         let s = ScreenshotState::read();
         (s.visible(), s.opacity())

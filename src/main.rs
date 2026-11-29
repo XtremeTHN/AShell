@@ -10,7 +10,7 @@ mod process;
 mod services;
 
 fn main() {
-    let env = env_logger::Env::default().filter_or("LIFT_LOG", "info");
+    let env = env_logger::Env::default().filter_or("SHELL_LOG", "info");
     env_logger::init_from_env(env);
 
     clock::init_offset();

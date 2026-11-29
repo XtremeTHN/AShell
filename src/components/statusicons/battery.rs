@@ -14,6 +14,10 @@ pub fn battery_icon(width: f32, height: f32) -> Row {
         ..Default::default()
     };
 
-    ProgressStates::change_value(PROGRESS_ID, battery.percent() as f32 / 100.0);
+    let frac = battery.percent() as f32 / 100.0;
+    if ProgressStates::get_state(PROGRESS_ID).value != frac {
+        ProgressStates::change_value(PROGRESS_ID, frac);
+    }
+
     battery_progress(PROGRESS_ID, Some(battery_colors), width, height, 6.0, 11.0)
 }

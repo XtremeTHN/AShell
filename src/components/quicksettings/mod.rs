@@ -100,6 +100,7 @@ pub fn toggle(_: &[String]) -> String {
 }
 
 pub fn view() -> LayerWindow {
+    crate::services::log::log_frame("quicksettings");
     let c = content();
     let amane::Size::Fixed(height) = c.height() else {
         unreachable!();
