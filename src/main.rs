@@ -1,6 +1,7 @@
 use amane::{App, LayerWindow, Service};
 
 use crate::components::navigation::top::navigator_topbar;
+use crate::components::quicksettings::quicknetwork;
 use crate::services::temps::Temperature;
 use crate::services::{backlight, clock};
 
@@ -16,14 +17,15 @@ fn main() {
     clock::init_offset();
     drop(clock::Clock::read());
     drop(backlight::Backlight::read());
+    drop(quicknetwork::Scanner::read());
 
     Temperature::set_cpu_name("k10temp");
     Temperature::set_gpu_name("amdgpu");
 
     App::new()
-        .window(components::bar::view)
         .window(components::quicksettings::view)
         .window(components::popup::view)
+        .window_per_monitor(components::bar::view)
         .window_per_monitor(components::screenshot::view)
         .ipc("quicksettings", components::quicksettings::toggle)
         .ipc("screenshot", components::screenshot::toggle)

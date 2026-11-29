@@ -4,6 +4,7 @@ pub mod bar;
 pub mod button;
 pub mod icon;
 pub mod label;
+pub mod loading;
 pub mod mrow;
 pub mod navigation;
 pub mod popup;

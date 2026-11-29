@@ -7,6 +7,7 @@ use super::label::label;
 use super::mrow::{ROW_PADDING, row};
 use super::statusicons::all::all_status;
 use amane::Align::{self, End};
+use amane::Monitor;
 use amane::{
     Full, Justify, Layer, LayerWindow, Padding, Rectangle, Row, Service, Size::Parent, Vertical,
     children,
@@ -66,7 +67,7 @@ fn content() -> Rectangle {
         )
 }
 
-pub fn view() -> LayerWindow {
+pub fn view(_mon: &Monitor) -> LayerWindow {
     crate::services::log::log_frame("bar");
     LayerWindow::new()
         .width(Full)

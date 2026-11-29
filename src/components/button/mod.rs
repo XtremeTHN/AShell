@@ -4,6 +4,7 @@ pub mod stateful;
 
 use crate::{
     components::{
+        BoxedWidget,
         button::state::{ButtonState, ButtonStates},
         mrow::wrap,
     },
@@ -121,13 +122,23 @@ pub fn to_button(
     to_button_with_callback::<fn()>(id, rectangle, colors, None)
 }
 
-pub fn circular_rect(size: f32, child: impl Widget + 'static) -> Rectangle {
+pub fn circular_rect(size: f32) -> Rectangle {
     Rectangle::new()
         .width(size)
         .height(size)
         .align_child(Center, Center)
-        .child(child)
         .radius(Full)
+}
+
+pub fn circular_boxed_button<T: Fn() + 'static>(
+    id: impl Into<Arc<str>>,
+    child: BoxedWidget,
+    size: f32,
+    colors: Option<ButtonColors>,
+    on_clicked: Option<T>,
+) -> Rectangle {
+    let r = circular_rect(size).boxed_child(child);
+    to_button_with_callback(id, r, colors, on_clicked)
 }
 
 pub fn circular_button<T: Fn() + 'static>(
@@ -137,7 +148,7 @@ pub fn circular_button<T: Fn() + 'static>(
     colors: Option<ButtonColors>,
     on_clicked: Option<T>,
 ) -> Rectangle {
-    let r = circular_rect(size, child);
+    let r = circular_rect(size).child(child);
     to_button_with_callback(id, r, colors, on_clicked)
 }
 

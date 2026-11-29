@@ -131,7 +131,11 @@ pub fn window(client: &Client) -> Rectangle {
     let button_colors = ButtonColors::default();
 
     let ret = if active {
-        rect.child(circular_rect(BUTTON_SIZE, slot).fill(button_colors.idle_color))
+        rect.child(
+            circular_rect(BUTTON_SIZE)
+                .child(slot)
+                .fill(button_colors.idle_color),
+        )
     } else if hovered {
         rect.child(circular_button(
             format!("{}:{}", client.app_id, client.address),

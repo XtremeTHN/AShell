@@ -53,7 +53,8 @@ fn mode_button(
             Some(move || group_click(id, mode)),
         )
     } else {
-        circular_rect(BUTTON_SIZE, slot)
+        circular_rect(BUTTON_SIZE)
+            .child(slot)
             .fill(colors.idle_color)
             .opacity(0.5)
     }
@@ -71,7 +72,8 @@ fn action_button<T: Fn() + 'static>(
     if enabled {
         circular_button(id, slot, BUTTON_SIZE, Some(colors), Some(callback))
     } else {
-        circular_rect(BUTTON_SIZE, slot)
+        circular_rect(BUTTON_SIZE)
+            .child(slot)
             .fill(colors.idle_color)
             .opacity(0.5)
     }

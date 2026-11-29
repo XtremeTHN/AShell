@@ -1,8 +1,11 @@
+use std::iter::Scan;
+
 use amane::{AccessPoint, Align, Justify, Link, Network, Rectangle, Row, Service, children};
 
 use crate::components::Widgets;
 use crate::components::button::circular_button;
 use crate::components::navigation::top::TOPBAR_BUTTON_SIZE;
+use crate::components::quicksettings::quickmenu::menu_item;
 use crate::process::network;
 use crate::{
     components::{
@@ -23,9 +26,61 @@ use super::quickbutton::{QuickButton, State};
 use super::{
     QUICKSETTINGS_BUTTON_HEIGHT, QUICKSETTINGS_BUTTON_WIDTH, quickmenu::menu_build, state,
 };
+use std::time::{Duration, Instant};
 
-const ROW_PAD: f32 = 10.0;
-const ROW_HEIGHT: f32 = 25.0;
+const SCAN_TIMEOUT: Duration = Duration::from_secs(10);
+
+pub struct Scanner {
+    last_scan: f64,
+    scanning: bool,
+    started: Option<Instant>,
+}
+
+impl Scanner {
+    /// Call from the refresh button.
+    pub fn start() {
+        {
+            let mut s = Self::write();
+            if s.scanning {
+                return; // already running
+            }
+            s.scanning = true;
+            s.started = Some(Instant::now());
+            s.last_scan = Network::read().last_scan(); // baseline
+        } // drop the write lock before calling out
+        Network::scan();
+    }
+}
+
+impl Service for Scanner {
+    fn new() -> Self {
+        Self {
+            last_scan: Network::read().last_scan(),
+            scanning: false,
+            started: None,
+        }
+    }
+
+    fn interval() -> Duration {
+        Duration::from_millis(500)
+    }
+
+    fn update(&mut self) -> bool {
+        if !self.scanning {
+            return false;
+        }
+        let current = Network::read().last_scan();
+        let timed_out = self.started.is_some_and(|t| t.elapsed() > SCAN_TIMEOUT);
+
+        if current != self.last_scan || timed_out {
+            self.last_scan = current;
+            self.scanning = false;
+            self.started = None;
+            return true; // changed, redraw
+        }
+        false
+    }
+}
 
 pub fn refresh() -> Rectangle {
     circular_button(
@@ -38,34 +93,7 @@ pub fn refresh() -> Rectangle {
 }
 
 pub fn access_point(point: &AccessPoint, active: bool) -> Rectangle {
-    let icon = glyph_slot(wifi_icon_string(point.strength()), 16.0, None);
-    let ssid = label(point.ssid());
-    let connected = glyph_slot("check", 16.0, None);
-
-    let row_left = Row::new(children!(icon, ssid))
-        .justify(Justify::Center)
-        .align(Align::Center)
-        .gap(5.0);
-
-    let mut root_row_children: Widgets = children!(row_left);
-
-    if active {
-        root_row_children.push(Box::new(connected));
-    }
-
-    let row = Row::new(root_row_children)
-        .justify(Justify::SpaceBetween)
-        .align(Align::Center)
-        .height(ROW_HEIGHT)
-        .width(QUICKSETTINGS_MAX_CONTENT_WIDTH - ROW_PAD * 2.0);
-
-    let colors = ColorsService::read();
-    Rectangle::new()
-        .width(QUICKSETTINGS_MAX_CONTENT_WIDTH)
-        .height(ROW_HEIGHT + ROW_PAD * 2.0)
-        .fill(colors.c.surface_container.value())
-        .align_child(Align::Center, Align::Center)
-        .child(row)
+    menu_item(wifi_icon_string(point.strength()), point.ssid(), active)
 }
 
 pub fn network_menu() -> BoxedWidget {
@@ -77,11 +105,16 @@ pub fn network_menu() -> BoxedWidget {
         items.push(access_point(x, Some(x.ssid()) == active.as_deref()));
     }
 
+    let scanning = Scanner::read().scanning;
     menu_build(
         "quicksettings-network-menu",
         "Network",
         items,
-        Some(children!(refresh())),
+        scanning,
+        "wifi_find",
+        || {
+            Scanner::start();
+        },
     )
 }
 
