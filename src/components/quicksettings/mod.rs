@@ -3,6 +3,7 @@ pub mod brightness_slider;
 pub mod power;
 pub mod quickbluetooth;
 pub mod quickbutton;
+pub mod quickmenu;
 pub mod quicknetwork;
 pub mod state;
 
@@ -20,6 +21,7 @@ pub const TOP_MAX_HEIGHT: f32 = 30.0;
 pub const QUICKSETTINGS_MAX_PANEL_WIDTH: f32 = 360.0;
 pub const QUICKSETTINGS_MAX_PANEL_HEIGHT: f32 = 1080.0;
 pub const QUICKSETTINGS_MAX_CONTENT_WIDTH: f32 = QUICKSETTINGS_MAX_PANEL_WIDTH - 30.0;
+pub const QUICKSETTINGS_MAX_CONTENT_HEIGHT: f32 = 350.0;
 
 pub const QUICKSETTINGS_BUTTON_WIDTH: f32 = QUICKSETTINGS_MAX_CONTENT_WIDTH / 2.0 - 5.0;
 pub const QUICKSETTINGS_BUTTON_HEIGHT: f32 = 60.0;
