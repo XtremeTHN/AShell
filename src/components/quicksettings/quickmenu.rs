@@ -14,6 +14,17 @@ use amane::{Align, Column, Justify, Rectangle, Row, ScrollArea, Service, Widget,
 const ROW_PAD: f32 = 10.0;
 const ROW_HEIGHT: f32 = 25.0;
 
+pub const MENU_ITEM_HEIGHT: f32 = ROW_HEIGHT + ROW_PAD * 2.0;
+
+pub fn menu_rect(height: f32) -> Rectangle {
+    let colors = ColorsService::read();
+    Rectangle::new()
+        .width(QUICKSETTINGS_MAX_CONTENT_WIDTH)
+        .height(height)
+        .fill(colors.c.surface_container.value())
+        .align_child(Align::Center, Align::Center)
+}
+
 pub fn menu_item(icon: impl Into<String>, _label: impl Into<String>, active: bool) -> Rectangle {
     let icon = glyph_slot(icon, 16.0, None);
     let ssid = label(_label);
@@ -36,16 +47,37 @@ pub fn menu_item(icon: impl Into<String>, _label: impl Into<String>, active: boo
         .height(ROW_HEIGHT)
         .width(QUICKSETTINGS_MAX_CONTENT_WIDTH - ROW_PAD * 2.0);
 
-    let colors = ColorsService::read();
-    Rectangle::new()
-        .width(QUICKSETTINGS_MAX_CONTENT_WIDTH)
-        .height(ROW_HEIGHT + ROW_PAD * 2.0)
-        .fill(colors.c.surface_container.value())
-        .align_child(Align::Center, Align::Center)
-        .child(row)
+    menu_rect(MENU_ITEM_HEIGHT).child(row)
 }
 
 pub fn menu_build(
+    id: &'static str,
+    title: &'static str,
+    items: Vec<Rectangle>,
+    extra: Widgets,
+) -> Box<dyn Widget + 'static> {
+    let topbar = navigator_topbar(
+        id,
+        title,
+        QUICKSETTINGS_MAX_CONTENT_WIDTH,
+        Some(extra),
+        || {
+            state::State::write().navigator.pop();
+        },
+    );
+
+    let column_points = column(items, 10.0).gap(2.0);
+
+    let scroller_height = fixed_height(&column_points).clamp(0.0, QUICKSETTINGS_MAX_CONTENT_HEIGHT);
+    let scroller = ScrollArea::new("quicksettings-quicknetwork-access-points", column_points)
+        .width(QUICKSETTINGS_MAX_CONTENT_WIDTH)
+        .height(scroller_height);
+    let rect = wrap(scroller).clip().radius(8.0);
+
+    Box::new(Column::new(children!(topbar, rect)).gap(20.0))
+}
+
+pub fn menu_scanner_build(
     id: &'static str,
     title: &'static str,
     items: Vec<Rectangle>,
@@ -67,23 +99,5 @@ pub fn menu_build(
         Some(scan_callback),
     );
 
-    let topbar = navigator_topbar(
-        id,
-        title,
-        QUICKSETTINGS_MAX_CONTENT_WIDTH,
-        Some(children!(scan_btt)),
-        || {
-            state::State::write().navigator.pop();
-        },
-    );
-
-    let column_points = column(items, 10.0).gap(2.0);
-
-    let scroller_height = fixed_height(&column_points).clamp(0.0, QUICKSETTINGS_MAX_CONTENT_HEIGHT);
-    let scroller = ScrollArea::new("quicksettings-quicknetwork-access-points", column_points)
-        .width(QUICKSETTINGS_MAX_CONTENT_WIDTH)
-        .height(scroller_height);
-    let rect = wrap(scroller).clip().radius(8.0);
-
-    Box::new(Column::new(children!(topbar, rect)).gap(20.0))
+    menu_build(id, title, items, children!(scan_btt))
 }

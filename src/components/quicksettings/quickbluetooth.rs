@@ -7,7 +7,7 @@ use crate::components::{
     quicksettings::{
         QUICKSETTINGS_BUTTON_HEIGHT, QUICKSETTINGS_BUTTON_WIDTH,
         quickbutton::{QuickButton, State},
-        quickmenu::{menu_build, menu_item},
+        quickmenu::{menu_item, menu_scanner_build},
         state,
     },
 };
@@ -50,7 +50,7 @@ pub fn bluetooth_menu() -> BoxedWidget {
     for x in blue.devices().iter() {
         items.push(device(x));
     }
-    menu_build(
+    menu_scanner_build(
         "quicksettings-bluetooth-menu",
         "Bluetooth",
         items,

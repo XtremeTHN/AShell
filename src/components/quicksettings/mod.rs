@@ -1,6 +1,6 @@
-pub mod audio_slider;
 pub mod brightness_slider;
 pub mod power;
+pub mod quickaudio;
 pub mod quickbluetooth;
 pub mod quickbutton;
 pub mod quickmenu;
@@ -61,8 +61,8 @@ fn middle() -> Column {
         )));
     }
 
-    column_children.push(Box::new(audio_slider::audio_slider(
-        QUICKSETTINGS_MAX_CONTENT_WIDTH,
+    column_children.push(Box::new(quickaudio::audio_slider(
+        QUICKSETTINGS_MAX_CONTENT_WIDTH - 40.0,
         32.0,
     )));
 

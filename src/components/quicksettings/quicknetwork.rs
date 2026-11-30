@@ -1,31 +1,21 @@
-use std::iter::Scan;
+use amane::{AccessPoint, Link, Network, Rectangle, Service};
 
-use amane::{AccessPoint, Align, Justify, Link, Network, Rectangle, Row, Service, children};
-
-use crate::components::Widgets;
 use crate::components::button::circular_button;
 use crate::components::navigation::top::TOPBAR_BUTTON_SIZE;
-use crate::components::quicksettings::quickmenu::menu_item;
-use crate::process::network;
-use crate::{
-    components::{
-        BoxedWidget,
-        icon::glyph_slot,
-        label::label,
-        quicksettings::QUICKSETTINGS_MAX_CONTENT_WIDTH,
-        statusicons::{
-            Compare,
-            network::{network_icon_string, wifi_icon_string},
-            threshold,
-        },
+use crate::components::quicksettings::quickmenu::{menu_item, menu_scanner_build};
+use crate::components::{
+    BoxedWidget,
+    icon::glyph_slot,
+    statusicons::{
+        Compare,
+        network::{network_icon_string, wifi_icon_string},
+        threshold,
     },
-    services::colors::ColorsService,
 };
+use crate::process::network;
 
 use super::quickbutton::{QuickButton, State};
-use super::{
-    QUICKSETTINGS_BUTTON_HEIGHT, QUICKSETTINGS_BUTTON_WIDTH, quickmenu::menu_build, state,
-};
+use super::{QUICKSETTINGS_BUTTON_HEIGHT, QUICKSETTINGS_BUTTON_WIDTH, state};
 use std::time::{Duration, Instant};
 
 const SCAN_TIMEOUT: Duration = Duration::from_secs(10);
@@ -106,7 +96,7 @@ pub fn network_menu() -> BoxedWidget {
     }
 
     let scanning = Scanner::read().scanning;
-    menu_build(
+    menu_scanner_build(
         "quicksettings-network-menu",
         "Network",
         items,
