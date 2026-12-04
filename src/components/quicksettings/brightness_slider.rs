@@ -1,7 +1,5 @@
 use amane::{Rectangle, Service};
 
-use std::sync::Arc;
-
 use crate::{
     components::{
         slider::{slider, state::SliderStates},

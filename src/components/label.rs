@@ -1,5 +1,11 @@
+use super::wrap_sized;
 use crate::services::colors::ColorsService;
-use amane::{Color, Service, Text, Weight};
+use amane::{Color, Rectangle, Service, Text, Weight};
+
+pub fn paragraph(text: Text, width: f32) -> Rectangle {
+    let height = text.height_in(width);
+    wrap_sized(text, width, height)
+}
 
 pub fn label_dimmed(content: impl Into<String>, color: Option<Color>) -> Text {
     let colors = ColorsService::read();

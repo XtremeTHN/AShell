@@ -5,7 +5,7 @@ use crate::services::logind::Target::{Manager, Session};
 
 pub struct Logind {
     system: Bus,
-    session: Bus,
+    // session: Bus,
 }
 
 #[derive(PartialEq, Eq, PartialOrd, Ord, Clone, Copy)]
@@ -45,11 +45,7 @@ fn exec(target: Target, method: &str, arguments: &[Argument]) -> Value {
 
 impl Logind {
     fn can(target: Target, operation: &str) -> bool {
-        if exec(target, &format!("Can{}", operation), &[]).text() == "yes" {
-            true
-        } else {
-            false
-        }
+        exec(target, &format!("Can{}", operation), &[]).text() == "yes"
     }
 
     fn no_check_operation(target: Target, operation: &'static str, timeout: u64, has_args: bool) {
@@ -96,7 +92,7 @@ impl Service for Logind {
     fn new() -> Self {
         Self {
             system: Bus::system(),
-            session: Bus::session(),
+            // session: Bus::session(),
         }
     }
 

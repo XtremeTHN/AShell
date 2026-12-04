@@ -6,7 +6,6 @@ use amane::{Animation, Color, Point, Service};
 pub struct ButtonState {
     pub hovered: bool,
     pub pressed: bool,
-    pub point: Option<Point>,
 }
 
 #[derive(Debug, Default, Clone)]

@@ -3,7 +3,7 @@ pub mod state;
 use amane::{Align, Color, Radius::Full, Rectangle, Row, Service, Stack, Text, Widget, children};
 
 use crate::{components::icon::glyph, services::colors::ColorsService};
-use std::{process::id, sync::Arc};
+use std::sync::Arc;
 
 const HANDLE_WIDTH: f32 = 3.0;
 const HANDLE_HEIGHT: f32 = 6.0;
@@ -91,7 +91,7 @@ fn slider_icon(
     let state = state::SliderStates::get_state(id);
 
     let color = { if state.value <= 0.08 { low } else { high } };
-    glyph(icon_name).size(16.0).color(color.into())
+    glyph(icon_name).size(16.0).color(color)
 }
 
 fn background(

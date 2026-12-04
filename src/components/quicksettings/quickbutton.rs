@@ -6,7 +6,7 @@ use crate::{
     },
     services::colors::{ColorMix, ColorsService},
 };
-use amane::{Align, Color, Column, Fill, Rectangle, Row, Service, Size, Weight, children};
+use amane::{Align, Color, Column, Fill, Rectangle, Row, Service, Weight, children};
 
 pub type QuickButtonCallback = Box<dyn Fn() + 'static>;
 

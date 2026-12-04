@@ -27,6 +27,16 @@ impl PopupMenuItem {
         }
     }
 
+    pub fn new_separator() -> Self {
+        Self {
+            owner: String::from("separator"),
+            icon_name: None,
+            label: None,
+            role: ItemRole::Separator,
+            callback: None,
+        }
+    }
+
     pub fn callback<F>(mut self, callback: F) -> Self
     where
         F: Fn() + Send + Sync + 'static,
@@ -43,15 +53,5 @@ impl PopupMenuItem {
     pub fn label(mut self, label: impl Into<String>) -> Self {
         self.label = Some(label.into());
         self
-    }
-
-    pub fn new_separator() -> Self {
-        Self {
-            owner: String::from("separator"),
-            icon_name: None,
-            label: None,
-            role: ItemRole::Separator,
-            callback: None,
-        }
     }
 }

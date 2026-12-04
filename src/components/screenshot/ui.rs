@@ -154,7 +154,7 @@ fn toolbar(mon_width: f32) -> Rectangle {
         .align_child(Align::Center, Align::Center)
 }
 
-fn content(mon_width: f32, mon_height: f32) -> Stack {
+fn content(mon_width: f32) -> Stack {
     let mut background = Rectangle::new()
         .width(1920.0)
         .height(1080.0)
@@ -191,7 +191,7 @@ pub fn view(mon: &Monitor) -> LayerWindow {
         .width(Size::Parent)
         .height(Size::Parent)
         .opacity(opacity)
-        .child(content(mon.width as f32, mon.height as f32));
+        .child(content(mon.width as f32));
 
     LayerWindow::new()
         .width(1920.0)

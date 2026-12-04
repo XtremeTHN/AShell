@@ -1,5 +1,7 @@
 // claude helped but i did this
 pub mod top;
+
+use crate::components::fixed_height;
 use amane::{Animation, Rectangle, Size, Stack, Widget, children};
 use std::sync::Arc;
 
@@ -95,13 +97,6 @@ impl Navigator {
     }
 }
 
-fn fixed_height(w: &Box<dyn Widget>) -> f32 {
-    match w.height() {
-        Size::Fixed(height) => height,
-        Size::Parent => unreachable!(),
-    }
-}
-
 fn layer(w: Box<dyn Widget>, width: f32, h: f32, x: f32, opacity: f32) -> Rectangle {
     Rectangle::new()
         .width(width)
@@ -126,7 +121,7 @@ impl NavFrame {
                 let out = build(&from);
                 let inc = build(&self.to);
 
-                let (h_out, h_in) = (fixed_height(&out), fixed_height(&inc));
+                let (h_out, h_in) = (fixed_height(&*out), fixed_height(&*inc));
                 let h = h_out + (h_in - h_out) * t;
 
                 let stack = Stack::new(children!(
@@ -137,7 +132,7 @@ impl NavFrame {
             }
             None => {
                 let w = build(&self.to);
-                let h = fixed_height(&w);
+                let h = fixed_height(&*w);
                 (w, h)
             }
         }

@@ -63,39 +63,32 @@ impl ButtonColors {
     }
 }
 
-pub fn to_button_with_callback<T: Fn() + 'static>(
+fn call_opt<T: Fn() + 'static>(f: Option<&T>) {
+    if let Some(f) = f {
+        f()
+    }
+}
+
+pub fn to_stateful_rect_with_callback<
+    T: Fn() + 'static,
+    C: Fn(ButtonState, Rectangle) -> Rectangle + 'static,
+>(
     id: impl Into<Arc<str>>,
     rectangle: Rectangle,
-    colors: Option<ButtonColors>,
+    modify: C,
     on_clicked: Option<T>,
+    on_hover: Option<T>,
 ) -> Rectangle {
     let id = id.into();
-    let colors = colors.unwrap_or_default();
     let state = {
         let service = state::ButtonStates::read();
         service.states.get(&id).copied().unwrap_or_default()
     };
 
-    let target = if state.pressed {
-        colors.pressed_color
-    } else if state.hovered {
-        colors.hovered_color
-    } else {
-        colors.idle_color
-    };
-
-    let fill = ButtonStates::animated_fill(Arc::clone(&id), target);
-    let drag_id = Arc::clone(&id);
     let hover_id = Arc::clone(&id);
     let press_id = Arc::clone(&id);
 
-    rectangle
-        .fill(fill)
-        .on_drag(move |p| {
-            handler(Arc::clone(&drag_id), move |s| {
-                s.point = Some(p);
-            });
-        })
+    let rect = rectangle
         .on_hover(move |hovered| {
             handler(Arc::clone(&hover_id), |s| {
                 s.hovered = hovered;
@@ -105,13 +98,41 @@ pub fn to_button_with_callback<T: Fn() + 'static>(
             handler(Arc::clone(&press_id), |s| {
                 s.pressed = true;
             });
+            call_opt(on_hover.as_ref());
         })
         .on_release(move |_| {
             handler(Arc::clone(&id), |s| s.pressed = false);
-            if let Some(cb) = on_clicked.as_ref() {
-                cb()
-            }
-        })
+            call_opt(on_clicked.as_ref());
+        });
+
+    modify(state, rect)
+}
+
+pub fn to_button_with_callback<T: Fn() + 'static>(
+    id: impl Into<Arc<str>>,
+    rectangle: Rectangle,
+    colors: Option<ButtonColors>,
+    on_clicked: Option<T>,
+    on_hover: Option<T>,
+) -> Rectangle {
+    let colors = colors.unwrap_or_default();
+    to_stateful_rect_with_callback(
+        id,
+        rectangle,
+        move |state, rect| {
+            let target = if state.pressed {
+                colors.pressed_color
+            } else if state.hovered {
+                colors.hovered_color
+            } else {
+                colors.idle_color
+            };
+
+            rect.fill(target)
+        },
+        on_clicked,
+        on_hover,
+    )
 }
 
 pub fn to_button(
@@ -119,7 +140,7 @@ pub fn to_button(
     rectangle: Rectangle,
     colors: Option<ButtonColors>,
 ) -> Rectangle {
-    to_button_with_callback::<fn()>(id, rectangle, colors, None)
+    to_button_with_callback::<fn()>(id, rectangle, colors, None, None)
 }
 
 pub fn circular_rect(size: f32) -> Rectangle {
@@ -138,7 +159,7 @@ pub fn circular_boxed_button<T: Fn() + 'static>(
     on_clicked: Option<T>,
 ) -> Rectangle {
     let r = circular_rect(size).boxed_child(child);
-    to_button_with_callback(id, r, colors, on_clicked)
+    to_button_with_callback(id, r, colors, on_clicked, None)
 }
 
 pub fn circular_button<T: Fn() + 'static>(
@@ -149,7 +170,7 @@ pub fn circular_button<T: Fn() + 'static>(
     on_clicked: Option<T>,
 ) -> Rectangle {
     let r = circular_rect(size).child(child);
-    to_button_with_callback(id, r, colors, on_clicked)
+    to_button_with_callback(id, r, colors, on_clicked, None)
 }
 
 pub fn button<T: Fn() + 'static>(
@@ -161,5 +182,5 @@ pub fn button<T: Fn() + 'static>(
 ) -> Rectangle {
     let r = wrap(child, height).align_child(Center, Center);
 
-    to_button_with_callback(id, r, colors, on_clicked)
+    to_button_with_callback(id, r, colors, on_clicked, None)
 }

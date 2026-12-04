@@ -1,16 +1,15 @@
-use amane::{Align, Audio, Column, Justify, Rectangle, Row, Service, Widget, children};
+use amane::{Align, Audio, Column, Rectangle, Row, Service, children};
 
 use crate::{
     components::{
-        BoxedWidget, Widgets,
-        button::{circular_button, circular_rect},
-        fixed_height, fixed_width,
+        BoxedWidget,
+        button::circular_button,
+        fixed_height,
         icon::{contained_icon_circular, glyph_slot, lookup_app_icon},
         label::{label, label_dimmed},
-        mrow::ROW_PADDING,
         quicksettings::{
             QUICKSETTINGS_MAX_CONTENT_WIDTH,
-            quickmenu::{MENU_ITEM_HEIGHT, menu_build, menu_item, menu_rect},
+            quickmenu::{menu_build, menu_rect},
             state,
         },
         slider::{SliderColors, change_value, slider, state::SliderStates},
@@ -26,12 +25,8 @@ const SLIDER_ID: &str = "quicksettings-audio-slider";
 
 pub fn audio_item(source: &Stream) -> Rectangle {
     let colors = ColorsService::read();
-    let icon = contained_icon_circular(
-        lookup_app_icon(source, 28.0).unwrap_or_default(),
-        36.0,
-        24.0,
-    )
-    .fill(colors.c.primary_container.value());
+    let icon = contained_icon_circular(lookup_app_icon(source).unwrap_or_default(), 36.0, 24.0)
+        .fill(colors.c.primary_container.value());
 
     let subtitle = label_dimmed(source.name.clone(), None).size(11.0);
     let title = label(source.media.clone()).elide();

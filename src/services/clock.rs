@@ -23,10 +23,10 @@ fn now() -> OffsetDateTime {
     OffsetDateTime::now_utc().to_offset(offset)
 }
 
-#[derive(Default)]
 pub struct Clock {
     pub time: String,
     pub date: String,
+    pub raw: OffsetDateTime,
     day: u8,
 }
 
@@ -47,6 +47,8 @@ impl Clock {
             changed = true;
         }
 
+        self.raw = now;
+
         changed
     }
 }
@@ -54,8 +56,15 @@ impl Clock {
 impl Service for Clock {
     fn new() -> Self {
         // populated immediately so the first render already has values
-        let mut clock = Self::default();
+        let mut clock = Self {
+            time: String::new(),
+            date: String::new(),
+            raw: now(),
+            day: 0,
+        };
+
         clock.refresh();
+
         clock
     }
 

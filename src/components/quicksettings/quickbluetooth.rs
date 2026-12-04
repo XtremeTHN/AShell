@@ -1,9 +1,7 @@
-use amane::{Bluetooth, BluetoothDevice, Rectangle, Row, Service};
+use amane::{Bluetooth, BluetoothDevice, Rectangle, Service};
 
 use crate::components::{
     BoxedWidget,
-    icon::glyph_slot,
-    label::label,
     quicksettings::{
         QUICKSETTINGS_BUTTON_HEIGHT, QUICKSETTINGS_BUTTON_WIDTH,
         quickbutton::{QuickButton, State},

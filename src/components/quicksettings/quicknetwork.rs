@@ -1,11 +1,8 @@
 use amane::{AccessPoint, Link, Network, Rectangle, Service};
 
-use crate::components::button::circular_button;
-use crate::components::navigation::top::TOPBAR_BUTTON_SIZE;
 use crate::components::quicksettings::quickmenu::{menu_item, menu_scanner_build};
 use crate::components::{
     BoxedWidget,
-    icon::glyph_slot,
     statusicons::{
         Compare,
         network::{network_icon_string, wifi_icon_string},
@@ -70,16 +67,6 @@ impl Service for Scanner {
         }
         false
     }
-}
-
-pub fn refresh() -> Rectangle {
-    circular_button(
-        "quicksettings-network-menu-refresh",
-        glyph_slot("wifi_find", 16.0, None),
-        TOPBAR_BUTTON_SIZE,
-        None,
-        Some(|| {}),
-    )
 }
 
 pub fn access_point(point: &AccessPoint, active: bool) -> Rectangle {

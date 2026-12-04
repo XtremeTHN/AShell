@@ -3,12 +3,27 @@ use std::path::PathBuf;
 use crate::services::{audio::Stream, colors::ColorsService};
 use amane::{Align, Apps, DesktopApp, Image, Rectangle, Service, Text};
 
-use crate::services::audio::AudioStreams;
-
-struct IconInfo {
+pub struct IconInfo {
     icon: Option<String>,
     name: String,
-    binary: String,
+    prefix: Option<String>,
+    binary: Option<String>,
+}
+
+impl IconInfo {
+    pub fn new(
+        name: String,
+        binary: Option<String>,
+        prefix: Option<String>,
+        icon: Option<String>,
+    ) -> Self {
+        Self {
+            name,
+            binary,
+            prefix,
+            icon,
+        }
+    }
 }
 
 impl From<&Stream> for IconInfo {
@@ -17,7 +32,8 @@ impl From<&Stream> for IconInfo {
         Self {
             icon: s.icon,
             name: s.name,
-            binary: s.binary,
+            prefix: None,
+            binary: Some(s.binary),
         }
     }
 }
@@ -26,11 +42,19 @@ fn matches(app: &DesktopApp, s: &IconInfo) -> bool {
     let same = |a: &str, b: &str| !a.is_empty() && a.eq_ignore_ascii_case(b);
 
     let icon = app.icon();
-    if let (Some(a), Some(b)) = (icon.as_deref(), s.icon.as_deref()) {
-        if same(a, b) {
-            return true;
-        }
+
+    if let (Some(a), Some(b)) = (icon.as_ref(), s.icon.as_deref())
+        && same(a, b)
+    {
+        return true;
     }
+
+    if let Some(prefix) = s.prefix.as_ref()
+        && same(app.prefix(), prefix)
+    {
+        return true;
+    }
+
     let exec = app.exec();
     let bin = exec
         .split_whitespace()
@@ -40,18 +64,20 @@ fn matches(app: &DesktopApp, s: &IconInfo) -> bool {
         .next()
         .unwrap_or("");
 
-    if same(bin, &s.binary) {
+    if let Some(binary) = s.binary.as_ref()
+        && same(bin, binary)
+    {
         return true;
     }
-    same(&app.name(), &s.name)
+    same(app.name(), &s.name)
 }
 
-pub fn lookup_app_icon(icon_info: impl Into<IconInfo>, size: f32) -> Option<PathBuf> {
+pub fn lookup_app_icon(icon_info: impl Into<IconInfo>) -> Option<PathBuf> {
     let info = icon_info.into();
 
-    let apps = Apps::read(); // in a view this subscribes, so the icon shows up once Apps finishes its scan
+    let apps = Apps::read();
     for app in apps.list() {
-        if matches(&app, &info) {
+        if matches(app, &info) {
             return app.icon_path().map(|p| p.to_path_buf());
         }
     }

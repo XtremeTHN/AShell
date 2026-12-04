@@ -1,6 +1,6 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
-use amane::{Bus, Service, arguments, watch_file};
+use amane::{Service, watch_file};
 
 use crate::services::logind::Logind;
 
@@ -13,24 +13,17 @@ pub struct Backlight {
     pub device_name: Option<String>,
 
     pub available: bool,
-    bus: Bus,
 }
 
 fn find_backlight() -> Option<PathBuf> {
     let devices = glob::glob(&format!("{}/*", SYS_BACKLIGHT))
-        .inspect_err(|e| log::warn!("Could search for backlight devices: {}", e))
+        .inspect_err(|e| log::warn!("Couldn't search for backlight devices: {}", e))
         .ok()?;
 
-    for device in devices {
-        if let Ok(path) = device {
-            return Some(path);
-        }
-    }
-
-    None
+    devices.into_iter().find_map(|e| e.ok())
 }
 
-fn init(backlight: &PathBuf) {
+fn init(backlight: &Path) {
     let device_name = backlight
         .file_name()
         .and_then(|n| n.to_str())
@@ -89,7 +82,6 @@ impl Service for Backlight {
             current_brightness: 0,
             available: false,
             device_name: None,
-            bus: Bus::system(),
         }
     }
 
