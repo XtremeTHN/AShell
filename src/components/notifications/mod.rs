@@ -48,12 +48,11 @@ pub fn action_btt(id: u32, action: &Action) -> Rectangle {
 }
 
 pub fn card(notification: &Notification) -> Rectangle {
-    let desktop_entry = lookup_desktop_entry(IconInfo::new(
-        notification.app_name().to_string(),
-        None,
-        Some(notification.desktop_entry().to_string()),
-        None,
-    ));
+    let info = IconInfo::new()
+        .name(notification.app_name())
+        .prefix(notification.desktop_entry());
+
+    let desktop_entry = lookup_desktop_entry(info);
 
     let icon = if let Some(entry) = desktop_entry.as_ref()
         && let Some(icon_path) = desktop_icon_path(entry)

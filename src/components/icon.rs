@@ -3,26 +3,37 @@ use std::path::PathBuf;
 use crate::services::{audio::Stream, colors::ColorsService};
 use amane::{Align, Apps, DesktopApp, Image, Rectangle, Service, Text};
 
+#[derive(Default)]
 pub struct IconInfo {
     icon: Option<String>,
-    name: String,
+    name: Option<String>,
     prefix: Option<String>,
     binary: Option<String>,
 }
 
 impl IconInfo {
-    pub fn new(
-        name: String,
-        binary: Option<String>,
-        prefix: Option<String>,
-        icon: Option<String>,
-    ) -> Self {
-        Self {
-            name,
-            binary,
-            prefix,
-            icon,
-        }
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn icon(mut self, icon_name: impl Into<String>) -> Self {
+        self.icon = Some(icon_name.into());
+        self
+    }
+
+    pub fn name(mut self, name: impl Into<String>) -> Self {
+        self.name = Some(name.into());
+        self
+    }
+
+    pub fn prefix(mut self, prefix: impl Into<String>) -> Self {
+        self.prefix = Some(prefix.into());
+        self
+    }
+
+    pub fn binary(mut self, binary: impl Into<String>) -> Self {
+        self.binary = Some(binary.into());
+        self
     }
 }
 
@@ -31,7 +42,7 @@ impl From<&Stream> for IconInfo {
         let s = value.clone();
         Self {
             icon: s.icon,
-            name: s.name,
+            name: Some(s.name),
             prefix: None,
             binary: Some(s.binary),
         }
@@ -69,7 +80,12 @@ fn matches(app: &DesktopApp, s: &IconInfo) -> bool {
     {
         return true;
     }
-    same(app.name(), &s.name)
+
+    if let Some(name) = s.name.as_deref() {
+        same(app.name(), name)
+    } else {
+        false
+    }
 }
 
 pub fn lookup_desktop_entry(entry_info: impl Into<IconInfo>) -> Option<DesktopApp> {
