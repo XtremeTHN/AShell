@@ -1,23 +1,25 @@
-mod tick;
+// thanks claude for the animations
+mod state;
 
 use amane::{
-    Action, Align, Color, Column, Horizontal, InputArea, Justify, LayerWindow, Margin,
-    Notification, Notifications, Rectangle, Row, Service, Vertical, Widget, children,
+    Action, Align, Column, Horizontal, InputArea, LayerWindow, Margin, Notification, Notifications,
+    Rectangle, Row, Service, Vertical, children,
 };
-use std::time::SystemTime;
 
 use crate::{
     components::{
-        BoxedWidget, Widgets,
+        Widgets,
         button::{state::ButtonStates, to_stateful_rect_with_callback},
         fixed_height,
         icon::{IconInfo, glyph_slot, icon, lookup_app_icon},
         label::{label, label_dimmed, paragraph},
-        wrap, wrap_padded,
+        wrap, wrap_padded, wrap_sized,
     },
     services::colors::ColorsService,
 };
 
+const SLIDE: f32 = 20.0;
+const CARD_GAP: f32 = 10.0;
 const CARD_PADDING: f32 = 10.0;
 const NOTIFICATIONS_WIDTH: f32 = 400.0;
 const NOTIFICATIONS_BODY_WIDTH: f32 = NOTIFICATIONS_WIDTH - CARD_PADDING * 2.0; // 360
@@ -95,27 +97,32 @@ pub fn card(notification: &Notification) -> Rectangle {
 
 pub fn list() -> Column {
     let daemon = Notifications::read();
-    let now = SystemTime::now();
+    let popups = state::Popups::read();
     let mut children: Widgets = vec![];
 
     for x in daemon.list() {
-        if tick::is_recent(x, now) {
-            children.push(Box::new(card(x)));
+        if let Some(look) = popups.look(x.id()) {
+            let card = card(x);
+            let height = fixed_height(&card); // natural height, measure before changing it
+
+            let shown = card
+                .opacity(look.opacity)
+                .translate(0.0, (look.slide - 1.0) * SLIDE);
+
+            // the slot carries the gap, so the column needs none
+            children.push(Box::new(wrap_sized(
+                shown,
+                NOTIFICATIONS_WIDTH,
+                (height + CARD_GAP) * look.collapse,
+            )));
         }
     }
 
-    Column::new(children).gap(10.0).align(Align::Start)
+    Column::new(children).align(Align::Start)
 }
 
 pub fn view() -> LayerWindow {
-    drop(tick::PopupTicker::read()); // subscribes the window, and starts the ticker
-
-    let now = SystemTime::now();
-    let any = Notifications::read()
-        .list()
-        .iter()
-        .any(|n| tick::is_recent(n, now));
-
+    let any = !state::Popups::read().is_empty();
     let notification_list = list();
 
     let mut w = LayerWindow::new()
@@ -127,6 +134,7 @@ pub fn view() -> LayerWindow {
             left: 0,
             right: 0,
         })
+        .namespace("amane-notifications")
         .anchor_vertical(Vertical::Top)
         .anchor_horizontal(Horizontal::Middle);
 
