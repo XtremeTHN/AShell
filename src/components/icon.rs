@@ -72,17 +72,25 @@ fn matches(app: &DesktopApp, s: &IconInfo) -> bool {
     same(app.name(), &s.name)
 }
 
-pub fn lookup_app_icon(icon_info: impl Into<IconInfo>) -> Option<PathBuf> {
-    let info = icon_info.into();
+pub fn lookup_desktop_entry(entry_info: impl Into<IconInfo>) -> Option<DesktopApp> {
+    let info = entry_info.into();
 
     let apps = Apps::read();
     for app in apps.list() {
         if matches(app, &info) {
-            return app.icon_path().map(|p| p.to_path_buf());
+            return Some(app.clone());
         }
     }
 
     None
+}
+
+pub fn desktop_icon_path(desktop_app: &DesktopApp) -> Option<PathBuf> {
+    desktop_app.icon_path().map(|p| p.to_path_buf())
+}
+
+pub fn lookup_app_icon(icon_info: impl Into<IconInfo>) -> Option<PathBuf> {
+    desktop_icon_path(&lookup_desktop_entry(icon_info)?)
 }
 
 pub fn glyph_slot(icon_name: impl Into<String>, size: f32, icon_size: Option<f32>) -> Rectangle {

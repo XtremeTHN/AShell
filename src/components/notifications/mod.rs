@@ -11,11 +11,13 @@ use crate::{
         Widgets,
         button::{state::ButtonStates, to_stateful_rect_with_callback},
         fixed_height,
-        icon::{IconInfo, glyph_slot, icon, lookup_app_icon},
+        icon::{
+            IconInfo, desktop_icon_path, glyph_slot, icon, lookup_app_icon, lookup_desktop_entry,
+        },
         label::{label, label_dimmed, paragraph},
         wrap, wrap_padded, wrap_sized,
     },
-    services::colors::ColorsService,
+    services::{colors::ColorsService, log::log_frame},
 };
 
 const SLIDE: f32 = 20.0;
@@ -46,19 +48,30 @@ pub fn action_btt(id: u32, action: &Action) -> Rectangle {
 }
 
 pub fn card(notification: &Notification) -> Rectangle {
-    let looked_up_icon = lookup_app_icon(IconInfo::new(
+    let desktop_entry = lookup_desktop_entry(IconInfo::new(
         notification.app_name().to_string(),
         None,
         Some(notification.desktop_entry().to_string()),
         None,
     ));
-    let icon = if let Some(icon_path) = looked_up_icon {
+
+    let icon = if let Some(entry) = desktop_entry.as_ref()
+        && let Some(icon_path) = desktop_icon_path(entry)
+    {
         icon(icon_path, 16.0)
     } else {
         glyph_slot("computer", 16.0, None)
     };
 
-    let app_name = label(notification.app_name());
+    let app_name_content = if notification.app_name() != "" {
+        notification.app_name().to_string()
+    } else if let Some(entry) = desktop_entry {
+        entry.name().to_string()
+    } else {
+        "Unknown App".to_string()
+    };
+
+    let app_name = label(app_name_content);
     let elapsed = label_dimmed("now", None);
 
     let top = Row::new(children!(icon, app_name, elapsed)).gap(5.0);
