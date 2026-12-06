@@ -2,7 +2,7 @@ use amane::{App, Service};
 
 use crate::components::quicksettings::quicknetwork;
 use crate::services::temps::Temperature;
-use crate::services::{backlight, clock};
+use crate::services::{backlight, clock, tray};
 
 mod components;
 mod paths;
@@ -17,6 +17,8 @@ fn main() {
     drop(clock::Clock::read());
     drop(backlight::Backlight::read());
     drop(quicknetwork::Scanner::read());
+    drop(tray::StatusNotifierWatcherProperties::read());
+    drop(tray::StatusNotifierWatcher::read());
 
     Temperature::set_cpu_name("k10temp");
     Temperature::set_gpu_name("amdgpu");

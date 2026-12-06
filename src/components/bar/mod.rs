@@ -1,6 +1,9 @@
+use crate::components::Widgets;
 use crate::components::button::to_button;
+use crate::components::icon::{IconInfo, icon, lookup_app_icon, lookup_icon};
 use crate::components::popup::{menu::PopupMenuItem, state::PopupState};
 use crate::components::statusicons::temps::temperatures;
+use crate::services::tray::StatusNotifierWatcherProperties;
 use crate::services::{clock::Clock, colors::ColorsService};
 
 use super::label::label;
@@ -41,9 +44,37 @@ fn clock() -> Rectangle {
     bar_container(row, 30.0)
 }
 
+fn tray() -> Rectangle {
+    let mut children = Widgets::new();
+    let notifier = StatusNotifierWatcherProperties::read();
+
+    for x in notifier.registered_status_notifier_items.iter() {
+        let _props = x.props();
+        let props = _props.read().expect("er");
+
+        if let Some(icon_path) = lookup_app_icon(IconInfo::new().icon(&props.icon_name)) {
+            children.push(Box::new(icon(icon_path, 16.0)));
+        } else if !props.icon_theme_path.is_empty()
+            && let Some(path) = lookup_icon(&props.icon_name, &props.icon_theme_path)
+        {
+            children.push(Box::new(icon(path, 16.0)))
+        } else if !props.icon_pixmap.is_empty()
+            && let Some(path) = props.icon_path.as_ref()
+        {
+            children.push(Box::new(icon(path, 16.0)));
+        } else {
+            log::warn!("Couldn't identify icon: {:#?}", props);
+            continue;
+        }
+    }
+
+    let row = Row::new(children).gap(10.0);
+    bar_container(row, 30.0)
+}
+
 fn right() -> Row {
     let btt = to_button("clock", clock(), None);
-    row(vec![temperatures(), date(), btt], ROW_PADDING)
+    row(vec![temperatures(), tray(), date(), btt], ROW_PADDING)
 }
 
 fn content() -> Rectangle {

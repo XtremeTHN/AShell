@@ -6,3 +6,4 @@ pub mod compositor;
 pub mod log;
 pub mod logind;
 pub mod temps;
+pub mod tray;

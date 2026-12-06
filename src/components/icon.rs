@@ -1,7 +1,11 @@
-use std::path::PathBuf;
+use std::{path::PathBuf, sync::Arc};
 
-use crate::services::{audio::Stream, colors::ColorsService};
-use amane::{Align, Apps, DesktopApp, Image, Rectangle, Service, Text};
+use crate::services::{audio::Stream, colors::ColorsService, tray::ImagePixMap};
+use amane::{Align, Apps, Bitmap, DesktopApp, Fit, Image, Rectangle, Service, Text};
+use std::{
+    collections::hash_map::DefaultHasher,
+    hash::{Hash, Hasher},
+};
 
 #[derive(Default)]
 pub struct IconInfo {
@@ -107,6 +111,41 @@ pub fn desktop_icon_path(desktop_app: &DesktopApp) -> Option<PathBuf> {
 
 pub fn lookup_app_icon(icon_info: impl Into<IconInfo>) -> Option<PathBuf> {
     desktop_icon_path(&lookup_desktop_entry(icon_info)?)
+}
+
+pub fn lookup_icon(icon: &str, path: &str) -> Option<PathBuf> {
+    let files = glob::glob(&format!("{}/{}*", path, icon)).ok()?;
+    files.into_iter().next()?.ok()
+}
+
+pub fn pixmap_id(pixmaps: Arc<ImagePixMap>) -> String {
+    let mut hasher = DefaultHasher::new();
+    pixmaps.hash(&mut hasher);
+    format!("tray-{:016x}", hasher.finish())
+}
+
+pub fn pixmap_to_bitmap_path(pixmaps: Arc<ImagePixMap>, wanted: i32) -> Option<PathBuf> {
+    // the smallest one that's at least `wanted`, otherwise the biggest
+    let (w, h, argb) = pixmaps
+        .iter()
+        .filter(|(w, h, _)| *w > 0 && *h > 0)
+        .min_by_key(|(w, _, _)| {
+            if *w >= wanted {
+                (0, *w - wanted)
+            } else {
+                (1, wanted - *w)
+            }
+        })?;
+
+    // [A, R, G, B] -> [R, G, B, A]
+    let mut rgba = Vec::with_capacity(argb.len());
+    for px in argb.chunks_exact(4) {
+        rgba.extend_from_slice(&[px[1], px[2], px[3], px[0]]);
+    }
+
+    let name = pixmap_id(pixmaps.clone());
+    let bitmap = Bitmap::from_rgba(*w as u32, *h as u32, rgba)?;
+    Some(amane::register(&name, bitmap))
 }
 
 pub fn glyph_slot(icon_name: impl Into<String>, size: f32, icon_size: Option<f32>) -> Rectangle {
