@@ -1,13 +1,16 @@
 use amane::{Rectangle, Row};
 
 use super::{QUICKSETTINGS_MAX_PANEL_WIDTH, TOP_MAX_HEIGHT};
-use crate::components::{
-    button::button,
-    icon::glyph,
-    mrow::row,
-    popup::{menu::PopupMenuItem, state::PopupState},
-};
 use crate::services::logind::Logind;
+use crate::{
+    components::{
+        button::button,
+        icon::glyph,
+        mrow::row,
+        popup::{menu::PopupMenuItem, state::PopupState},
+    },
+    process::Notification,
+};
 
 const ITEMS_OWNER: &str = "quicksettings-power-btt";
 
@@ -17,6 +20,23 @@ const PANEL_MARGIN_TOP: f32 = 10.0; // Margin.top in quicksettings::view
 const PANEL_PADDING: f32 = 20.0; // .padding(20.0) in content()
 const POPUP_WIDTH: f32 = 140.0; // 120 button + 2 * 10 padding in popup()
 const POPUP_GAP: f32 = 4.0;
+
+fn notify(op: &str, cb: impl Fn(Option<u64>) + Send + Sync + 'static) {
+    cb(None);
+
+    Notification::new()
+        .summary("System")
+        .body(format!("The system will {} in 5 seconds", op))
+        .action("Skip", move || {
+            Logind::cancel();
+            cb(Some(0));
+        })
+        .action("Cancel", || {
+            Logind::cancel();
+        })
+        .app_name("AShell")
+        .notify();
+}
 
 fn power_btt_menu() -> Rectangle {
     let panel_x = SCREEN_W - QUICKSETTINGS_MAX_PANEL_WIDTH - PANEL_MARGIN_RIGHT;
@@ -38,19 +58,19 @@ fn power_btt_menu() -> Rectangle {
                         .icon_name("restart_alt")
                         .label("Reboot")
                         .callback(|| {
-                            Logind::reboot();
+                            notify("reboot", Logind::reboot);
                         }),
                     PopupMenuItem::new(ITEMS_OWNER)
                         .icon_name("bedtime")
                         .label("Suspend")
                         .callback(|| {
-                            Logind::suspend();
+                            notify("suspend", Logind::suspend);
                         }),
                     PopupMenuItem::new(ITEMS_OWNER)
                         .icon_name("logout")
                         .label("Log Out")
                         .callback(|| {
-                            Logind::log_out();
+                            notify("logout", Logind::log_out);
                         }),
                 ],
                 popup_x,
@@ -66,7 +86,7 @@ fn power_btt() -> Rectangle {
         TOP_MAX_HEIGHT,
         None,
         Some(|| {
-            Logind::power_off();
+            Logind::power_off(None);
         }),
     )
 }

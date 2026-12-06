@@ -1,11 +1,15 @@
 use amane::{Argument, Bus, Service, Value, arguments};
-use std::{thread::spawn, time::Duration};
+use std::{
+    sync::atomic::{AtomicBool, Ordering},
+    thread::spawn,
+    time::Duration,
+};
 
 use crate::services::logind::Target::{Manager, Session};
 
 pub struct Logind {
     system: Bus,
-    // session: Bus,
+    cancellable: AtomicBool, // session: Bus,
 }
 
 #[derive(PartialEq, Eq, PartialOrd, Ord, Clone, Copy)]
@@ -51,8 +55,14 @@ impl Logind {
     fn no_check_operation(target: Target, operation: &'static str, timeout: u64, has_args: bool) {
         spawn(move || {
             std::thread::sleep(Duration::from_millis(timeout));
-            let args = if has_args { arguments!(false) } else { vec![] };
-            exec(target, operation, &args);
+            let cancelled = Logind::read().cancellable.load(Ordering::Relaxed);
+
+            if !cancelled {
+                let args = if has_args { arguments!(false) } else { vec![] };
+                exec(target, operation, &args);
+            } else {
+                Self::read().cancellable.store(false, Ordering::Relaxed);
+            }
         });
     }
 
@@ -67,24 +77,28 @@ impl Logind {
         }
     }
 
-    pub fn power_off() {
-        Self::operation(Target::Manager, "PowerOff", 1000);
+    pub fn power_off(delay: Option<u64>) {
+        Self::operation(Target::Manager, "PowerOff", delay.unwrap_or(1000));
     }
 
-    pub fn reboot() {
-        Self::operation(Target::Manager, "Reboot", 1000);
+    pub fn reboot(delay: Option<u64>) {
+        Self::operation(Target::Manager, "Reboot", delay.unwrap_or(1000));
     }
 
-    pub fn suspend() {
-        Self::operation(Target::Manager, "Suspend", 1000);
+    pub fn suspend(delay: Option<u64>) {
+        Self::operation(Target::Manager, "Suspend", delay.unwrap_or(5000));
     }
 
-    pub fn log_out() {
-        Self::no_check_operation(Target::Session, "Terminate", 1000, false);
+    pub fn log_out(delay: Option<u64>) {
+        Self::no_check_operation(Target::Session, "Terminate", delay.unwrap_or(1000), false);
     }
 
     pub fn set_brightness(device: &str, value: u32) {
         session("SetBrightness", &arguments!("backlight", device, value,));
+    }
+
+    pub fn cancel() {
+        Logind::write().cancellable.store(true, Ordering::Relaxed);
     }
 }
 
@@ -92,7 +106,7 @@ impl Service for Logind {
     fn new() -> Self {
         Self {
             system: Bus::system(),
-            // session: Bus::session(),
+            cancellable: AtomicBool::new(false), // session: Bus::session(),
         }
     }
 
