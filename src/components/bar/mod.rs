@@ -1,8 +1,8 @@
-use crate::components::Widgets;
 use crate::components::button::to_button;
 use crate::components::icon::{IconInfo, icon, lookup_app_icon, lookup_icon, lookup_icon_in};
 use crate::components::popup::{menu::PopupMenuItem, state::PopupState};
 use crate::components::statusicons::temps::temperatures;
+use crate::components::{Widgets, fixed_width};
 use crate::services::tray::{
     StatusNotifierItem, StatusNotifierWatcherProperties,
     dbusmenu::{MenuItem, Toggle},
@@ -26,6 +26,7 @@ mod workspaces;
 use bar_container::bar_container;
 
 const TRAY_MENU: &str = "tray-menu";
+const POPUP_Y: f32 = 30.0;
 
 fn popup_items(item: &StatusNotifierItem, menu: &MenuItem) -> Vec<PopupMenuItem> {
     menu.submenu
@@ -79,10 +80,13 @@ fn clock() -> Rectangle {
     bar_container(row, 30.0)
 }
 
-fn tray() -> Rectangle {
-    let mut children = Widgets::new();
+const TRAY_ICON: f32 = 16.0;
+const TRAY_GAP: f32 = 10.0;
+
+fn tray(right_edge: f32) -> Rectangle {
     let notifier = StatusNotifierWatcherProperties::read();
 
+    let mut icons: Vec<(StatusNotifierItem, Rectangle)> = Vec::new();
     for x in notifier.registered_status_notifier_items.iter() {
         let _props = x.props();
         let props = _props.read().expect("er");
@@ -103,12 +107,26 @@ fn tray() -> Rectangle {
             continue;
         }
 
-        let item = x.clone();
+        icons.push((x.clone(), rect));
+    }
+
+    let count = icons.len();
+    let mut children = Widgets::new();
+    for (slot, (item, rect)) in icons.into_iter().enumerate() {
+        // distance from the right edge of the icon row to this icon's left edge
+        let from_right = (count - slot) as f32 * TRAY_ICON + (count - slot - 1) as f32 * TRAY_GAP;
+        let x = right_edge - from_right;
+
         children.push(Box::new(rect.on_release(move |b| match b {
             Button::Left => {
                 let i = item.clone();
                 item.open_menu(move |menu| {
-                    PopupState::toggle(TRAY_MENU, popup_items(&i, &menu), 0.0, 0.0);
+                    PopupState::toggle(
+                        format!("{}-{}", TRAY_MENU, i.props().clone().read().unwrap().id),
+                        popup_items(&i, &menu),
+                        x,
+                        POPUP_Y,
+                    );
                 });
             }
             Button::Right => {}
@@ -123,15 +141,16 @@ fn tray() -> Rectangle {
 fn right() -> Row {
     let mut children = vec![temperatures()];
 
-    if !StatusNotifierWatcherProperties::read()
-        .registered_status_notifier_items
-        .is_empty()
-    {
-        children.push(tray());
+    let btt = to_button("clock", clock(), None);
+    let date = date();
+
+    let tray_items = &StatusNotifierWatcherProperties::read().registered_status_notifier_items;
+    if !tray_items.is_empty() {
+        let position = 1920.0 - (fixed_width(&btt) + fixed_width(&date) + 4.0 + 10.0) - 68.0;
+        children.push(tray(position));
     }
 
-    let btt = to_button("clock", clock(), None);
-    children.push(date());
+    children.push(date);
     children.push(btt);
     row(children, ROW_PADDING)
 }

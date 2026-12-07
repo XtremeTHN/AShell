@@ -6,7 +6,7 @@ pub struct PopupState {
     pub y: Animation<f32>,
     pub opacity: Animation<f32>,
     pub data: Vec<PopupMenuItem>,
-    pub current_owner_id: Option<&'static str>,
+    pub current_owner_id: Option<String>,
     pub visible: bool, // logical state: open or closed
 }
 
@@ -16,10 +16,11 @@ impl PopupState {
         s.visible = false;
         s.opacity.to(0.0);
     }
-    pub fn toggle(owner_id: &'static str, data: Vec<PopupMenuItem>, x: f32, y: f32) {
+    pub fn toggle(owner_id: impl Into<String>, data: Vec<PopupMenuItem>, x: f32, y: f32) {
         let mut this = Self::write();
+        let owner_id = owner_id.into();
 
-        if this.visible && this.current_owner_id == Some(owner_id) {
+        if this.visible && this.current_owner_id.as_ref() == Some(&owner_id) {
             this.visible = false;
             this.current_owner_id = None;
             this.opacity.to(0.0); // fade out
