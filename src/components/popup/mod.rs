@@ -7,8 +7,9 @@ use amane::{
 
 use crate::{
     components::{
+        Widgets,
         button::to_button_with_callback,
-        icon::glyph,
+        icon::{glyph, icon},
         label::label,
         mrow::{height as get_height, width as get_width},
         separator::{Orientation, separator},
@@ -17,19 +18,22 @@ use crate::{
 };
 
 fn popup_button(item: &menu::PopupMenuItem) -> Rectangle {
-    let icon_slot = if let Some(icon_name) = item.icon_name.as_ref() {
-        Rectangle::new()
-            .width(24.0)
-            .height(35.0)
-            .child(glyph(icon_name))
-            .align_child(Align::Center, Align::Center)
-    } else {
-        Rectangle::new().width(24.0).height(35.0)
-    };
+    let mut contents_children = Widgets::new();
 
-    let contents = Row::new(children!(icon_slot, label(item.label.clone().unwrap())))
-        .gap(8.0)
-        .align(Align::Center);
+    if let Some(icon_name) = item.icon_name.as_ref() {
+        contents_children.push(Box::new(
+            Rectangle::new()
+                .width(24.0)
+                .height(35.0)
+                .child(glyph(icon_name))
+                .align_child(Align::Center, Align::Center),
+        ));
+    } else if let Some(icon_path) = item.icon_path.as_ref() {
+        contents_children.push(Box::new(icon(icon_path, 16.0)));
+    }
+
+    contents_children.push(Box::new(label(item.label.clone().unwrap())));
+    let contents = Row::new(contents_children).gap(8.0).align(Align::Center);
 
     let rect = Rectangle::new()
         .width(120.0)

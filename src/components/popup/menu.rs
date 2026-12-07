@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{path::PathBuf, sync::Arc};
 
 pub type PopupMenuItemCallback = Arc<dyn Fn() + Send + Sync + 'static>;
 
@@ -11,6 +11,7 @@ pub enum ItemRole {
 pub struct PopupMenuItem {
     pub owner: String,
     pub icon_name: Option<String>,
+    pub icon_path: Option<PathBuf>,
     pub label: Option<String>,
     pub callback: Option<PopupMenuItemCallback>,
     pub role: ItemRole,
@@ -24,6 +25,7 @@ impl PopupMenuItem {
             icon_name: None,
             callback: None,
             role: ItemRole::Button,
+            icon_path: None,
         }
     }
 
@@ -34,6 +36,7 @@ impl PopupMenuItem {
             label: None,
             role: ItemRole::Separator,
             callback: None,
+            icon_path: None,
         }
     }
 
@@ -52,6 +55,11 @@ impl PopupMenuItem {
 
     pub fn label(mut self, label: impl Into<String>) -> Self {
         self.label = Some(label.into());
+        self
+    }
+
+    pub fn icon_path(mut self, path: PathBuf) -> Self {
+        self.icon_path = Some(path);
         self
     }
 }

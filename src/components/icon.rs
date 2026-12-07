@@ -1,4 +1,4 @@
-use std::{path::PathBuf, sync::Arc};
+use std::{collections::HashMap, env, path::PathBuf, sync::Arc};
 
 use crate::services::{audio::Stream, colors::ColorsService, tray::ImagePixMap};
 use amane::{Align, Apps, Bitmap, DesktopApp, Fit, Image, Rectangle, Service, Text};
@@ -6,6 +6,17 @@ use std::{
     collections::hash_map::DefaultHasher,
     hash::{Hash, Hasher},
 };
+
+#[derive(Default)]
+struct IconCache {
+    icons: HashMap<&'static str, PathBuf>,
+}
+
+impl Service for IconCache {
+    fn new() -> Self {
+        Self::default()
+    }
+}
 
 #[derive(Default)]
 pub struct IconInfo {
@@ -113,9 +124,43 @@ pub fn lookup_app_icon(icon_info: impl Into<IconInfo>) -> Option<PathBuf> {
     desktop_icon_path(&lookup_desktop_entry(icon_info)?)
 }
 
-pub fn lookup_icon(icon: &str, path: &str) -> Option<PathBuf> {
+pub fn lookup_icon_in(icon: &str, path: &str) -> Option<PathBuf> {
     let files = glob::glob(&format!("{}/{}*", path, icon)).ok()?;
     files.into_iter().next()?.ok()
+}
+
+pub fn lookup_icon(icon: &str) -> Option<PathBuf> {
+    let splitted = env::var("XDG_DATA_DIRS")
+        .inspect_err(|e| log::warn!("Failed to get data dirs: {}", e))
+        .ok()?;
+
+    let dirs: Vec<&str> = splitted.trim().split(" ").collect();
+
+    for x in dirs {
+        let Ok(searched) = glob::glob(&format!("{}/**/*.svg", x)) else {
+            continue;
+        };
+
+        for dir in searched {
+            match dir {
+                Ok(p) => {
+                    let Some(name) = p.file_stem() else {
+                        continue;
+                    };
+
+                    if name == icon {
+                        return Some(p);
+                    }
+                }
+                Err(e) => {
+                    log::warn!("{}", e);
+                    continue;
+                }
+            }
+        }
+    }
+
+    None
 }
 
 pub fn pixmap_id(pixmaps: Arc<ImagePixMap>) -> String {
