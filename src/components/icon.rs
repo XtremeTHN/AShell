@@ -134,10 +134,9 @@ pub fn lookup_icon(icon: &str) -> Option<PathBuf> {
         .inspect_err(|e| log::warn!("Failed to get data dirs: {}", e))
         .ok()?;
 
-    let dirs: Vec<&str> = splitted.trim().split(" ").collect();
-
+    let dirs: Vec<&str> = splitted.trim().split(":").collect();
     for x in dirs {
-        let Ok(searched) = glob::glob(&format!("{}/**/*.svg", x)) else {
+        let Ok(searched) = glob::glob(&format!("{}/icons/**/*.svg", x)) else {
             continue;
         };
 

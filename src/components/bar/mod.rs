@@ -53,6 +53,10 @@ fn popup_items(item: &StatusNotifierItem, menu: &MenuItem) -> Vec<PopupMenuItem>
                 i = i.icon_path(icon_path)
             }
 
+            if let Some(icon_data_path) = m.icon_path.clone() {
+                i = i.icon_path(icon_data_path)
+            }
+
             i
         })
         .collect()

@@ -1,8 +1,13 @@
 //! com.canonical.dbusmenu client: reads an app's tray menu and sends clicks back.
 
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::{
+    path::PathBuf,
+    time::{SystemTime, UNIX_EPOCH},
+};
 
 use amane::{Argument, Bus, Value};
+
+use crate::{components::icon::pixmap_to_bitmap_path, services::tray::image_pixmap};
 
 pub const INTERFACE: &str = "com.canonical.dbusmenu";
 const MAX_DEPTH: usize = 8; // the data comes from other processes
@@ -24,6 +29,7 @@ pub struct MenuItem {
     pub separator: bool,
     /// A freedesktop icon name, often empty.
     pub icon_name: String,
+    pub icon_path: Option<PathBuf>,
     pub toggle: Toggle,
     pub submenu: Vec<MenuItem>,
 }
@@ -83,12 +89,17 @@ fn parse(node: &Value, depth: usize) -> Option<MenuItem> {
         Vec::new()
     };
 
+    let icon_name = props.get("icon-name").text().to_string();
+    let icon_data = image_pixmap(props.get("icon-data"));
+    let icon_path = pixmap_to_bitmap_path(icon_data, 16);
+
     Some(MenuItem {
         id: id.number() as i32,
         label: clean_label(&label),
         enabled: flag(props, "enabled", true),
         separator: kind == "separator",
-        icon_name: props.get("icon-name").text().to_string(),
+        icon_name,
+        icon_path,
         toggle,
         submenu,
     })

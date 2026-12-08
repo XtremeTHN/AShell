@@ -1,5 +1,9 @@
 use std::{path::PathBuf, sync::Arc};
 
+use amane::register;
+
+use crate::{components::icon::pixmap_to_bitmap_path, services::tray::ImagePixMap};
+
 pub type PopupMenuItemCallback = Arc<dyn Fn() + Send + Sync + 'static>;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
