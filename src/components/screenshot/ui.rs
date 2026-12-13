@@ -150,6 +150,8 @@ fn toolbar(mon_width: f32) -> Rectangle {
         .radius(Full)
         .fill(c.c.background.value())
         .translate(x, y)
+        .on_press(|_| {})
+        .on_drag(|_| {})
         .child(child)
         .align_child(Align::Center, Align::Center)
 }
