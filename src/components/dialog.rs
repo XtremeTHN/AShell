@@ -223,5 +223,5 @@ pub fn view() -> LayerWindow {
         window = window.child(Stack::new(children!(scrim, widget)))
     }
 
-    window.visible(mapped).namespace("amane-portals-wallpaper")
+    window.visible(mapped).namespace("amane-dialog")
 }
