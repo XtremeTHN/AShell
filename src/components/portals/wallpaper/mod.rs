@@ -282,7 +282,7 @@ pub fn toggle(args: &[String]) -> String {
     .icon("wallpaper")
     .action("portals-wallpaper-cancel-btt", "Cancel", move || {
         let _ = tx_cancel.send("cancel".into());
-        DialogState::set_visible(false);
+        DialogState::close();
     })
     .action("portals-wallpaper-apply-btt", "Apply", move || {
         let s = WallpaperState::read();
@@ -292,7 +292,7 @@ pub fn toggle(args: &[String]) -> String {
             s.selected_scheme.cmd()
         ));
 
-        DialogState::set_visible(false);
+        DialogState::close();
     })
     .extra_widget(move || extra(&path), false)
     .width(350.0)

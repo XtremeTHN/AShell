@@ -1,7 +1,8 @@
 use std::sync::Arc;
 
 use amane::{
-    Align, Column, InputArea, Justify, LayerWindow, Rectangle, Row, Service, Widget, children,
+    Align, Animation, Color, Column, InputArea, Justify, LayerWindow, Rectangle, Row, Service,
+    Stack, Widget, children,
 };
 
 use crate::{
@@ -37,9 +38,13 @@ pub struct Dialog {
     width: f32,
 }
 
+const SCALE_FROM: f32 = 0.9;
+const SCRIM_ALPHA: f32 = 0.32;
+
 pub struct DialogState {
     current: Option<Builder>,
-    visible: bool,
+    visible: bool,            // does the dialog want to be open?
+    progress: Animation<f32>, // 0.0 = hidden, 1.0 = fully shown
 }
 
 impl Service for DialogState {
@@ -47,6 +52,7 @@ impl Service for DialogState {
         Self {
             current: None,
             visible: false,
+            progress: Animation::new(0.0),
         }
     }
 }
@@ -56,10 +62,14 @@ impl DialogState {
         let mut s = Self::write();
         s.visible = true;
         s.current = Some(Box::new(builder));
+        s.progress = Animation::new(0.0);
+        s.progress.to(1.0);
     }
 
-    pub fn set_visible(visible: bool) {
-        Self::write().visible = visible;
+    pub fn close() {
+        let mut s = Self::write();
+        s.visible = false;
+        s.progress.to(0.0);
     }
 }
 
@@ -187,29 +197,31 @@ impl Dialog {
 
 pub fn view() -> LayerWindow {
     let state = DialogState::read();
-    let builder = state.current.as_ref();
-    let visible = state.visible;
+    let t = state.progress.value().clamp(0.0, 1.0);
+
+    let mapped = state.visible || t > 0.001;
     let mut window = LayerWindow::new().width(1920.0).height(1080.0);
 
-    if let Some(cb) = builder {
-        let mut widget = cb();
-
+    if let Some(cb) = state.current.as_ref() {
+        let widget = cb();
         let width = fixed_width(&widget);
         let height = fixed_height(&widget);
 
+        let s = SCALE_FROM + (1.0 - SCALE_FROM) * t;
         let x = (1920.0 / 2.0) - width / 2.0;
         let y = (1080.0 / 2.0) - height / 2.0;
-        widget = widget.translate(x, y);
 
-        let area = InputArea {
-            x: x as i32,
-            y: y as i32,
-            width: width as i32,
-            height: height as i32,
-        };
+        let widget = widget.translate(x, y).scale(s).opacity(t);
 
-        window = window.child(widget).input_region(vec![area]);
+        let mut scrim_color = Color::rgba(0, 0, 0, 0);
+        scrim_color.a = (SCRIM_ALPHA * 255.0 * t) as u8;
+        let scrim = Rectangle::new()
+            .width(1920.0)
+            .height(1080.0)
+            .fill(scrim_color);
+
+        window = window.child(Stack::new(children!(scrim, widget)))
     }
 
-    window.visible(visible)
+    window.visible(mapped).namespace("amane-portals-wallpaper")
 }
