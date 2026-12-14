@@ -7,12 +7,17 @@ pub fn paragraph(text: Text, width: f32) -> Rectangle {
     wrap_sized(text, width, height)
 }
 
-pub fn label_dimmed(content: impl Into<String>, color: Option<Color>) -> Text {
+// TODO: transition
+pub fn dimmed_label(content: impl Into<String>, color: Option<Color>, dim: u8) -> Text {
     let colors = ColorsService::read();
     let mut t: amane::Color = color.unwrap_or(colors.c.on_background.value());
-    t.a = 150;
+    t.a = dim;
 
     Text::new(content).color(t).size(12.0).weight(470)
+}
+
+pub fn label_dimmed(content: impl Into<String>, color: Option<Color>) -> Text {
+    dimmed_label(content, color, 150)
 }
 
 pub fn label(content: impl Into<String>) -> Text {

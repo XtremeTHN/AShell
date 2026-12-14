@@ -27,7 +27,7 @@ macro_rules! colors {
         }
 
         impl Colors {
-            fn apply(&mut self, raw: &RawColors, animate: bool) {
+            pub fn apply(&mut self, raw: &RawColors, animate: bool) {
                 $(
                     // An empty string means the key was missing: keep the current color.
                     if !raw.$name.is_empty() {
@@ -65,10 +65,8 @@ pub struct ColorsService {
     pub c: Colors,
 }
 
-fn read_colors() -> Option<RawColors> {
-    let path = paths::colors()?;
-
-    let text = std::fs::read_to_string(path.as_str())
+pub fn read_colors(path: &str) -> Option<RawColors> {
+    let text = std::fs::read_to_string(path)
         .inspect_err(|e| log::warn!("Error while loading colors: {}", e))
         .ok()?;
 
@@ -88,12 +86,12 @@ impl Service for ColorsService {
             return;
         };
 
-        if let Some(raw) = read_colors() {
+        if let Some(raw) = read_colors(path.as_ref()) {
             Self::write().c.apply(&raw, false);
         }
 
         for _ in amane::watch_file(path.as_str()) {
-            if let Some(raw) = read_colors() {
+            if let Some(raw) = read_colors(path.as_ref()) {
                 Self::write().c.apply(&raw, true);
             }
         }

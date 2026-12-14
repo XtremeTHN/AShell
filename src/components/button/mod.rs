@@ -4,8 +4,9 @@ pub mod stateful;
 
 use crate::{
     components::{
-        BoxedWidget,
+        self, BoxedWidget,
         button::state::{ButtonState, ButtonStates},
+        label::label,
         mrow::wrap,
     },
     services::colors::{ColorMix, ColorsService},
@@ -18,6 +19,7 @@ fn handler(id: Arc<str>, c: impl FnOnce(&mut ButtonState)) {
     state::ButtonStates::change_btt_state(id, c);
 }
 
+#[derive(Clone, Debug)]
 pub struct ButtonColors {
     pub pressed_color: Color,
     pub hovered_color: Color,
@@ -35,6 +37,16 @@ impl Default for ButtonColors {
 }
 
 impl ButtonColors {
+    pub fn text() -> Self {
+        let colors = ColorsService::read();
+
+        Self {
+            pressed_color: colors.c.primary.value(),
+            hovered_color: colors.c.primary.value(),
+            idle_color: colors.c.secondary.value(),
+        }
+    }
+
     pub fn layered(base_color: Color, on_base_color: Color) -> Self {
         Self {
             pressed_color: base_color.mix(on_base_color, 0.12),
@@ -183,4 +195,29 @@ pub fn button<T: Fn() + 'static>(
     let r = wrap(child, height).align_child(Center, Center);
 
     to_button_with_callback(id, r, colors, on_clicked, None)
+}
+
+pub fn text_button(
+    id: impl Into<Arc<str>>,
+    text: impl Into<String>,
+    colors: Option<ButtonColors>,
+    on_clicked: Option<impl Fn() + 'static>,
+) -> Rectangle {
+    let btt_id = id.into();
+    let state = ButtonStates::get_btt_state(&btt_id);
+
+    let colors = colors.unwrap_or_default();
+    let color = if state.hovered {
+        colors.pressed_color
+    } else {
+        colors.idle_color
+    };
+
+    to_stateful_rect_with_callback(
+        btt_id,
+        components::wrap(label(text).color(color)),
+        |_, rect| rect,
+        on_clicked,
+        None,
+    )
 }

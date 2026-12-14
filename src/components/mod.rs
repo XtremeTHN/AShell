@@ -2,6 +2,8 @@ use amane::{Rectangle, Size, Widget};
 
 pub mod bar;
 pub mod button;
+pub mod dialog;
+pub mod flow;
 pub mod icon;
 pub mod label;
 pub mod loading;
@@ -9,6 +11,7 @@ pub mod mrow;
 pub mod navigation;
 pub mod notifications;
 pub mod popup;
+pub mod portals;
 pub mod progress;
 pub mod quicksettings;
 pub mod screenshot;

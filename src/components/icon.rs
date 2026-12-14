@@ -1,7 +1,7 @@
 use std::{collections::HashMap, env, path::PathBuf, sync::Arc};
 
 use crate::services::{audio::Stream, colors::ColorsService, tray::ImagePixMap};
-use amane::{Align, Apps, Bitmap, DesktopApp, Fit, Image, Rectangle, Service, Text};
+use amane::{Align, Apps, Bitmap, Color, DesktopApp, Fit, Image, Rectangle, Service, Text};
 use std::{
     collections::hash_map::DefaultHasher,
     hash::{Hash, Hasher},
@@ -198,6 +198,14 @@ pub fn glyph_slot(icon_name: impl Into<String>, size: f32, icon_size: Option<f32
         .height(size)
         .align_child(Align::Center, Align::Center)
         .child(glyph(icon_name).size(icon_size.unwrap_or(size)))
+}
+
+pub fn colored_glyph_slot(icon_name: impl Into<String>, size: f32, color: Color) -> Rectangle {
+    Rectangle::new()
+        .width(size)
+        .height(size)
+        .align_child(Align::Center, Align::Center)
+        .child(glyph(icon_name).color(color).size(size))
 }
 
 pub fn glyph(icon_name: impl Into<String>) -> Text {

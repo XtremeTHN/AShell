@@ -27,10 +27,12 @@ fn main() {
         .window(components::quicksettings::view)
         .window(components::popup::view)
         .window(components::notifications::view)
+        .window(components::dialog::view)
         .window_per_monitor(components::bar::view)
         .window_per_monitor(components::screenshot::view)
         .ipc("quicksettings", components::quicksettings::toggle)
         .ipc("screenshot", components::screenshot::toggle)
+        .ipc("wallpaper-portal", components::portals::wallpaper::toggle)
         .font("Roboto")
         .animation_fps_limit(90)
         .run();
