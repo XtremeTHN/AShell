@@ -5,6 +5,7 @@ use crate::services::temps::Temperature;
 use crate::services::{backlight, clock, tray};
 
 mod components;
+mod ipc;
 mod paths;
 mod process;
 mod services;
@@ -32,7 +33,7 @@ fn main() {
         .window_per_monitor(components::screenshot::view)
         .ipc("quicksettings", components::quicksettings::toggle)
         .ipc("screenshot", components::screenshot::toggle)
-        .ipc("wallpaper-portal", components::portals::wallpaper::toggle)
+        .ipc("wallpaper-portal", components::portals::wallpaper::ipc)
         .font("Roboto")
         .animation_fps_limit(90)
         .run();

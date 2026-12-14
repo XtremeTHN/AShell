@@ -1,7 +1,10 @@
 use amane::{Align, Column, Image, Justify, Rectangle, Row, Service, Stack, children};
 use std::{
     path::PathBuf,
-    sync::{Arc, mpsc},
+    sync::{
+        Arc,
+        mpsc::{self, Sender},
+    },
 };
 
 use crate::{
@@ -14,6 +17,7 @@ use crate::{
         label::{dimmed_label, label},
         wrap_sized,
     },
+    ipc::Args,
     services::{colors::ColorsService, log::log_frame},
 };
 
@@ -233,21 +237,7 @@ pub fn extra(path: &PathBuf) -> Column {
     Column::new(children!(preview, target_section, scheme_section)).gap(24.0)
 }
 
-pub fn toggle(args: &[String]) -> String {
-    let Some(op) = args.first() else {
-        return String::from("Invalid operation: [\"toggle\"]");
-    };
-
-    match op.as_str() {
-        "show" => {}
-        "wait" => {}
-        &_ => {}
-    }
-
-    if args.len() < 4 {
-        return format!("Insufficient arguments. Expected 3, got {}", args.len() - 1);
-    }
-
+pub fn show(args: &[String], tx: Sender<String>) -> String {
     let [app_id, _set_on, _path] = args.last_chunk::<3>().unwrap();
     let path = PathBuf::from(_path);
 
@@ -271,9 +261,7 @@ pub fn toggle(args: &[String]) -> String {
         .map(|e| e.name().to_string())
         .unwrap_or(String::from("An app"));
 
-    let (tx, rx) = mpsc::channel::<String>();
-    let tx_apply = tx.clone();
-    let tx_cancel = tx;
+    let tx_cancel = tx.clone();
 
     Dialog::new(
         "Change wallpaper",
@@ -286,7 +274,7 @@ pub fn toggle(args: &[String]) -> String {
     })
     .action("portals-wallpaper-apply-btt", "Apply", move || {
         let s = WallpaperState::read();
-        let _ = tx_apply.send(format!(
+        let _ = tx.send(format!(
             "apply,{},{}",
             s.selected_target.cmd(),
             s.selected_scheme.cmd()
@@ -298,6 +286,35 @@ pub fn toggle(args: &[String]) -> String {
     .width(350.0)
     .build();
 
-    // the reply is whatever this returns, so the client's `call` blocks until here
-    rx.recv().unwrap_or_else(|_| "cancel".into())
+    String::new()
 }
+
+pub fn ipc(args: &[String]) -> String {
+    let (tx, rx) = mpsc::channel::<String>();
+
+    let parser = Args::new(args)
+        .add_operation("show", 3, move |a| show(a, tx.clone()))
+        .parse();
+
+    if let Err(e) = parser {
+        e
+    } else {
+        rx.recv().unwrap_or_else(|_| "cancel".into())
+    }
+}
+
+// pub fn toggle(args: &[String]) -> String {
+//     let Some(op) = args.first() else {
+//         return String::from("Invalid operation: [\"toggle\"]");
+//     };
+
+//     match op.as_str() {
+//         "show" => {}
+//         "wait" => {}
+//         &_ => {}
+//     }
+
+//     if args.len() < 4 {
+//         return format!("Insufficient arguments. Expected 3, got {}", args.len() - 1);
+//     }
+// }
