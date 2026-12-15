@@ -30,6 +30,10 @@ impl Args {
 
     pub fn parse(mut self) -> Result<String, String> {
         let mut args = self.inner.take().unwrap();
+        if args.is_empty() {
+            return Err("Expected an operation".to_string());
+        }
+
         let op = args.remove(0);
 
         let Some((_, cb, len)) = self

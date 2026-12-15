@@ -1,15 +1,20 @@
+use std::sync::Arc;
+
 use crate::{
     components::{
         button::{ButtonColors, circular_button, circular_rect, state::ButtonStates},
         icon::glyph_slot,
         mrow::width,
-        screenshot::{default_mode, fullscreen, screenshot, state::ScreenshotState, window},
+        screenshot::{
+            PortalTarget::ActiveWindow, default_mode, fullscreen, screenshot,
+            state::ScreenshotState, window,
+        },
         separator::{Orientation, separator},
     },
     services::colors::ColorsService,
 };
 
-use super::{Target, region, state};
+use super::{PortalTarget, Target, region, state};
 
 use amane::{
     Align, Color, Layer, LayerWindow, Monitor, Radius::Full, Rectangle, Row, Service, Size, Stack,
@@ -81,6 +86,7 @@ fn action_button<T: Fn() + 'static>(
 
 fn exit() {
     ScreenshotState::write().set_visible(false);
+    ScreenshotState::reset_portal();
 }
 
 fn done() {
@@ -98,36 +104,59 @@ fn done() {
     }
 }
 
+fn get_portals() -> (Option<Option<state::Mode>>, bool, bool) {
+    let state = ScreenshotState::read();
+    let Some(portal) = state.portal.as_ref() else {
+        return (None, false, state.ready);
+    };
+
+    (Some(portal.target.mode()), portal.interactive, state.ready)
+}
+
 fn toolbar_content() -> Row {
-    ButtonStates::new_button_group("screenshot-toolbar", default_mode());
+    let (forced, interactive, ready) = get_portals();
+
+    let enabled = |mode: state::Mode, probe: fn() -> bool| {
+        if let Some(forced_mode) = forced
+            && !interactive
+        {
+            forced_mode == Some(mode)
+        } else {
+            probe()
+        }
+    };
+
+    if let Some(m) = forced.flatten().as_ref()
+        && !interactive
+    {
+        ScreenshotState::write().mode = *m;
+        ButtonStates::set_active_button_in_group("screenshot-toolbar", m.to_string());
+    } else {
+        ButtonStates::new_button_group("screenshot-toolbar", default_mode());
+    };
 
     Row::new(children!(
         mode_button(
             "region",
             "highlight_alt",
             state::Mode::Region,
-            region::available()
+            enabled(state::Mode::Region, region::available)
         ),
         mode_button(
             "window",
             "select_window_2",
             state::Mode::Window,
-            window::available()
+            enabled(state::Mode::Window, window::available)
         ),
         mode_button(
             "fullscreen",
             "fullscreen",
             state::Mode::Fullscreen,
-            fullscreen::available()
+            enabled(state::Mode::Fullscreen, fullscreen::available)
         ),
         separator(Orientation::Vertical, 15.0),
         action_button("screenshot-toolbar-close", "close", true, exit),
-        action_button(
-            "screenshot-toolbar-done",
-            "check",
-            ScreenshotState::read().ready,
-            done
-        ),
+        action_button("screenshot-toolbar-done", "check", ready, done),
     ))
     .gap(10.0)
     .align(Align::Center)

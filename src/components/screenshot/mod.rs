@@ -4,7 +4,7 @@ pub mod state;
 pub mod ui;
 pub mod window;
 
-use crate::{components::screenshot::state::ScreenshotState, paths::pictures};
+use crate::{components::screenshot::state::ScreenshotState, ipc::Args, paths::pictures};
 use amane::Service;
 use libwayshot::{LogicalRegion, WayshotConnection};
 use time::{OffsetDateTime, macros::format_description};
@@ -12,13 +12,32 @@ pub use ui::view;
 
 use image::DynamicImage;
 use state::FADE;
-use std::{thread, time::Duration};
+use std::{path::PathBuf, sync::mpsc, thread, time::Duration};
 
 pub type FindToplevel = Box<dyn Fn(&libwayshot::region::TopLevel) -> bool + Send>;
 pub enum Target {
     Region(LogicalRegion),
     Toplevel(FindToplevel),
     All,
+}
+
+#[derive(Clone, Copy)]
+pub enum PortalTarget {
+    Screen = 1,
+    Window = 2,
+    Area = 4,
+    ActiveWindow = 8,
+}
+
+impl PortalTarget {
+    fn mode(&self) -> Option<state::Mode> {
+        match self {
+            PortalTarget::Area => Some(state::Mode::Region),
+            PortalTarget::Window => Some(state::Mode::Window),
+            PortalTarget::Screen => Some(state::Mode::Fullscreen),
+            PortalTarget::ActiveWindow => None,
+        }
+    }
 }
 
 impl Target {
@@ -70,13 +89,23 @@ fn capture(target: Target) -> Result<(), Box<dyn std::error::Error>> {
     let conn = WayshotConnection::new()?;
     let img = grab(&conn, target)?;
 
-    let now = OffsetDateTime::now_local().unwrap_or_else(|_| OffsetDateTime::now_utc());
-    let fmt =
-        format_description!("Screenshot [year]-[month]-[day] at [hour].[minute].[second].png");
-    let name = now.format(&fmt)?;
+    let portal = ScreenshotState::read()
+        .portal
+        .as_ref()
+        .map(|p| (p.path.clone(), p.callback.clone()));
 
-    let path = pictures().ok_or("no pictures directory")?;
-    img.save(path.join(name))?;
+    if let Some((path, callback)) = portal {
+        img.save(&path)?;
+        callback();
+        ScreenshotState::reset_portal();
+    } else {
+        let now = OffsetDateTime::now_local().unwrap_or_else(|_| OffsetDateTime::now_utc());
+        let fmt =
+            format_description!("Screenshot [year]-[month]-[day] at [hour].[minute].[second].png");
+        let name = now.format(&fmt)?;
+        img.save(pictures().ok_or("no pictures directory")?.join(name))?
+    };
+
     Ok(())
 }
 
@@ -86,6 +115,52 @@ pub fn toggle(_: &[String]) -> String {
     state.set_visible(!visible);
 
     String::new()
+}
+
+pub fn portal(args: &[String]) -> String {
+    let [target, path, interactive] = args else {
+        unreachable!()
+    };
+    let parsed = match target.parse::<u32>() {
+        Ok(v) => v,
+        Err(e) => return e.to_string(),
+    };
+
+    let interactive = match interactive.parse::<bool>() {
+        Ok(v) => v,
+        Err(e) => return e.to_string(),
+    };
+
+    let target = match parsed {
+        1 => PortalTarget::Screen,
+        2 => PortalTarget::Window,
+        4 => PortalTarget::Area,
+        8 => PortalTarget::ActiveWindow,
+        _ => {
+            return format!("Invalid target: {}", parsed);
+        }
+    };
+
+    let path = PathBuf::from(path);
+    let (tx, rx) = mpsc::channel::<()>();
+    ScreenshotState::write().present_portal(target, path, interactive, move || {
+        let _ = tx.clone().send(());
+    });
+
+    if let Err(e) = rx.recv() {
+        log::warn!("Error while waiting for confirmation in screenshot: {}", e);
+        String::from("dismissed")
+    } else {
+        String::from("done")
+    }
+}
+
+pub fn ipc(args: &[String]) -> String {
+    Args::new(args)
+        .add_operation("toggle", 0, toggle)
+        .add_operation("portal", 3, portal)
+        .parse()
+        .unwrap_or_else(|e| e)
 }
 
 pub fn default_mode() -> &'static str {

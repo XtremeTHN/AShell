@@ -1,12 +1,12 @@
-use std::time::Duration;
+use std::{fmt::Display, path::PathBuf, sync::Arc, time::Duration};
 
 use amane::{Animation, Easing, Service};
 
-use crate::components::screenshot::{region, window};
+use crate::components::screenshot::{PortalTarget, region, window};
 
 pub const FADE: Duration = Duration::from_millis(150);
 
-#[derive(Default, Clone, Copy)]
+#[derive(Default, Clone, Copy, PartialEq)]
 pub enum Mode {
     #[default]
     Region,
@@ -14,11 +14,31 @@ pub enum Mode {
     Window,
 }
 
+impl Display for Mode {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let o = match self {
+            Mode::Fullscreen => "fullscreen",
+            Mode::Region => "region",
+            Mode::Window => "window",
+        };
+
+        f.write_str(o)
+    }
+}
+
 pub struct ScreenshotState {
     pub mode: Mode,
     pub visible: bool,
     pub ready: bool,
     pub fade: Animation,
+    pub portal: Option<Portal>,
+}
+
+pub struct Portal {
+    pub target: PortalTarget,
+    pub path: PathBuf,
+    pub interactive: bool,
+    pub callback: Arc<dyn Fn() + Send + Sync>,
 }
 
 impl ScreenshotState {
@@ -28,6 +48,26 @@ impl ScreenshotState {
 
         region::reset();
         window::reset();
+    }
+
+    pub fn reset_portal() {
+        Self::write().portal = None;
+    }
+
+    pub fn present_portal(
+        &mut self,
+        target: PortalTarget,
+        path: PathBuf,
+        interactive: bool,
+        callback: impl Fn() + 'static + Send + Sync,
+    ) {
+        self.portal = Some(Portal {
+            target,
+            path,
+            interactive,
+            callback: Arc::new(callback),
+        });
+        self.set_visible(true);
     }
 
     pub fn visible(&self) -> bool {
@@ -47,6 +87,7 @@ impl Service for ScreenshotState {
             mode: Mode::default(),
             visible: false,
             ready: false,
+            portal: None,
             fade,
         }
     }

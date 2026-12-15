@@ -32,7 +32,7 @@ fn main() {
         .window_per_monitor(components::bar::view)
         .window_per_monitor(components::screenshot::view)
         .ipc("quicksettings", components::quicksettings::toggle)
-        .ipc("screenshot", components::screenshot::toggle)
+        .ipc("screenshot", components::screenshot::ipc)
         .ipc("wallpaper-portal", components::portals::wallpaper::ipc)
         .font("Roboto")
         .animation_fps_limit(90)
