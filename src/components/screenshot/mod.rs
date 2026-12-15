@@ -12,7 +12,8 @@ pub use ui::view;
 
 use image::DynamicImage;
 use state::FADE;
-use std::{path::PathBuf, sync::mpsc, thread, time::Duration};
+use std::{io::Cursor, path::PathBuf, sync::mpsc, thread, time::Duration};
+use wl_clipboard_rs::copy::{MimeSource, MimeType, Options, Source};
 
 pub type FindToplevel = Box<dyn Fn(&libwayshot::region::TopLevel) -> bool + Send>;
 pub enum Target {
@@ -99,11 +100,28 @@ fn capture(target: Target) -> Result<(), Box<dyn std::error::Error>> {
         callback();
         ScreenshotState::reset_portal();
     } else {
+        let mut buffer = vec![];
+        img.write_to(Cursor::new(&mut buffer), image::ImageFormat::Png)?;
+
         let now = OffsetDateTime::now_local().unwrap_or_else(|_| OffsetDateTime::now_utc());
         let fmt =
             format_description!("Screenshot [year]-[month]-[day] at [hour].[minute].[second].png");
         let name = now.format(&fmt)?;
-        img.save(pictures().ok_or("no pictures directory")?.join(name))?
+
+        let path = pictures().ok_or("no pictures directory")?.join(name);
+        std::fs::write(&path, &buffer)?;
+
+        let uri = format!("file://{}\n", path.canonicalize()?.display());
+        Options::new().copy_multi(vec![
+            MimeSource {
+                source: Source::Bytes(buffer.into_boxed_slice()),
+                mime_type: MimeType::Specific("image/png".into()),
+            },
+            MimeSource {
+                source: Source::Bytes(uri.into_bytes().into_boxed_slice()),
+                mime_type: MimeType::Specific("text/uri-list".into()),
+            },
+        ])?;
     };
 
     Ok(())
