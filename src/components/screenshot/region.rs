@@ -180,7 +180,7 @@ pub fn region() -> LogicalRegion {
 pub fn selector() -> Stack {
     let s = State::read();
     let colors = ColorsService::read();
-    let outline = colors.c.outline_variant.value();
+    let outline = colors.c.outline.value();
 
     let Some((x, y, w, h)) = rect_of(&s) else {
         return Stack::new(children!());

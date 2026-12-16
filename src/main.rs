@@ -34,6 +34,7 @@ fn main() {
         .ipc("quicksettings", components::quicksettings::toggle)
         .ipc("screenshot", components::screenshot::ipc)
         .ipc("wallpaper-portal", components::portals::wallpaper::ipc)
+        .ipc("usb-portal", components::portals::usb::ipc)
         .font("Roboto")
         .animation_fps_limit(90)
         .run();

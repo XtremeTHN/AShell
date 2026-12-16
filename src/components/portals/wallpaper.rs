@@ -15,6 +15,7 @@ use crate::{
         flow::flow,
         icon::{IconInfo, lookup_desktop_entry},
         label::{dimmed_label, label},
+        portals::get_app_name,
         wrap_sized,
     },
     ipc::Args,
@@ -256,10 +257,7 @@ pub fn show(args: &[String], tx: Sender<String>) -> String {
 
     WallpaperState::set_target(set_on);
 
-    let entry = lookup_desktop_entry(IconInfo::new().prefix(app_id));
-    let name = entry
-        .map(|e| e.name().to_string())
-        .unwrap_or(String::from("An app"));
+    let name = get_app_name(app_id);
 
     let tx_cancel = tx.clone();
 
@@ -302,19 +300,3 @@ pub fn ipc(args: &[String]) -> String {
         rx.recv().unwrap_or_else(|_| "cancel".into())
     }
 }
-
-// pub fn toggle(args: &[String]) -> String {
-//     let Some(op) = args.first() else {
-//         return String::from("Invalid operation: [\"toggle\"]");
-//     };
-
-//     match op.as_str() {
-//         "show" => {}
-//         "wait" => {}
-//         &_ => {}
-//     }
-
-//     if args.len() < 4 {
-//         return format!("Insufficient arguments. Expected 3, got {}", args.len() - 1);
-//     }
-// }

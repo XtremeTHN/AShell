@@ -111,6 +111,7 @@ fn capture(target: Target) -> Result<(), Box<dyn std::error::Error>> {
         let path = pictures().ok_or("no pictures directory")?.join(name);
         std::fs::write(&path, &buffer)?;
 
+        // TODO: implement this in amane instead of using wl_clipboard_rs
         let uri = format!("file://{}\n", path.canonicalize()?.display());
         Options::new().copy_multi(vec![
             MimeSource {
