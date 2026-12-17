@@ -1,4 +1,4 @@
-use amane::{Fill::Mask, Rectangle, Service, Size::Parent, Stack, children};
+use amane::{Fill::Mask, Rectangle, Size::Parent, Stack, children};
 
 use crate::components::screenshot::state::ScreenshotState;
 
@@ -7,7 +7,7 @@ pub fn available() -> bool {
 }
 
 pub fn selector() -> Stack {
-    ScreenshotState::write().ready = true;
+    ScreenshotState::set_ready(true);
     Stack::new(children!(
         Rectangle::new().width(Parent).height(Parent).fill(Mask)
     ))

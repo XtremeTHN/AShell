@@ -95,8 +95,7 @@ impl Service for State {
 }
 
 pub fn window(client: &Client) -> Rectangle {
-    let colors = ColorsService::read();
-    let base = colors.c.primary_container.value();
+    let base = ColorsService::read().c.primary_container.value();
     let with_alpha = |a: u8| {
         let mut c = base;
         c.a = a;
@@ -195,8 +194,7 @@ pub fn toplevel() -> FindToplevel {
 pub fn selector() -> Stack {
     let s = Stack::new(windows());
 
-    let state = State::read();
-    ScreenshotState::write().ready = state.active_client_address.is_some();
-
+    let ready = State::read().active_client_address.is_some();
+    ScreenshotState::set_ready(ready);
     s
 }

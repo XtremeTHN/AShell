@@ -50,6 +50,12 @@ impl ScreenshotState {
         window::reset();
     }
 
+    pub fn set_ready(ready: bool) {
+        if ScreenshotState::read().ready != ready {
+            ScreenshotState::write().ready = ready;
+        }
+    }
+
     pub fn reset_portal() {
         Self::write().portal = None;
     }
