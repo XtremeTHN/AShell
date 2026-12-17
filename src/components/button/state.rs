@@ -52,25 +52,17 @@ impl ButtonStates {
     }
 
     pub fn new_button_group(id: impl Into<Arc<str>>, initial: impl Into<Arc<str>>) {
-        let id = id.into();
-        ButtonStates::write()
-            .group_state
-            .entry(id)
-            .or_insert_with(|| ButtonGroupState {
-                active_id: initial.into(),
-            });
-        // let _id = id.into();
-        // let present = { ButtonStates::read().group_state.contains_key(&_id) };
+        let _id = id.into();
+        let present = { ButtonStates::read().group_state.contains_key(&_id) };
 
-        // if present {
-        //     ButtonStates::write().group_state.entry(key)
-        //     return;
-        // }
+        if present {
+            return;
+        }
 
-        // let state = ButtonGroupState {
-        //     active_id: initial.into(),
-        // };
-        // ButtonStates::write().group_state.insert(_id, state);
+        let state = ButtonGroupState {
+            active_id: initial.into(),
+        };
+        ButtonStates::write().group_state.insert(_id, state);
     }
 
     pub fn get_active_button_in_group(group_id: impl Into<Arc<str>>) -> Arc<str> {
